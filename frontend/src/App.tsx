@@ -42,7 +42,10 @@ export default function App() {
       const real = s.datasets.real;
       const span = real.first && real.last ? (Date.parse(real.last) - Date.parse(real.first)) / 3.156e10 : 0;
       if (real.available && span >= 3) {
-        const f = { ...DEFAULTS, dataset: "real" as const, bbox: real.extent ?? DEFAULTS.bbox };
+        // Start on a region with full history; the data extent includes global NRT files (the whole world).
+        const start = PRESETS.find((p) => p.name.startsWith("Amazon"))?.bbox ?? DEFAULTS.bbox;
+        const f = { ...DEFAULTS, dataset: "real" as const, bbox: start };
+        setFocus((x) => ({ key: x.key + 1, bbox: start }));
         setApplied(f); setDraft(f);
       }
     }).catch((e) => setError(`Cannot reach the API (${e.message}). Is the backend running on port 8000?`));
