@@ -27,7 +27,7 @@ export function Header({ dark, onToggleTheme, alerts }: { dark: boolean; onToggl
       <div className="logo">
         <Flame size={34} color="#f26b1d" fill="#f26b1d" fillOpacity={0.25} />
         <div>
-          <h1>Flareonix</h1>
+          <h1>Flarelet</h1>
           <p>Global fire activity calendar</p>
         </div>
       </div>

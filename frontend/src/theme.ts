@@ -12,7 +12,7 @@ const TOKENS = [
 export type ThemeName = "dark" | "light";
 export type Theme = Record<(typeof TOKENS)[number], string> & { dark: boolean; seq: string[]; div: string[] };
 
-const STORAGE_KEY = "flareonix-theme";
+const STORAGE_KEY = "flarelet-theme";
 
 function readTheme(): Theme {
   const css = getComputedStyle(document.documentElement);
