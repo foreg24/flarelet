@@ -1,6 +1,7 @@
 """DuckDB storage for normalized FIRMS detections."""
 import os
 from contextlib import contextmanager
+from functools import lru_cache
 from pathlib import Path
 
 import duckdb
@@ -46,7 +47,7 @@ def connect(dataset: str, read_only: bool = True):
     path.parent.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(path))
     if MEMORY_LIMIT:  # small free hosts (512 MB) need DuckDB to spill instead of crashing
-        con.execute(f"SET memory_limit = '{MEMORY_LIMIT}'; SET threads = 2")
+        con.execute(f"SET memory_limit = '{MEMORY_LIMIT}'; SET threads = 1")
     try:
         con.execute(SCHEMA)
         yield con
@@ -81,6 +82,11 @@ def summary(dataset: str) -> dict:
     path = db_path(dataset)
     if not path.exists():
         return {"available": False}
+    return _summary(dataset, path.stat().st_mtime)
+
+
+@lru_cache(maxsize=8)
+def _summary(dataset: str, _mtime: float) -> dict:  # full scan: cache until the file changes
     with connect(dataset) as con:
         rows = con.execute(
             "SELECT sensor, count(*), min(acq_date), max(acq_date), "

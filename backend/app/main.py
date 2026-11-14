@@ -34,6 +34,11 @@ def _bbox(west: float, south: float, east: float, north: float):
     return (west, south, east, north)
 
 
+@app.get("/api/health")
+def health():
+    return {"ok": True}
+
+
 @app.get("/api/status")
 def status():
     return {

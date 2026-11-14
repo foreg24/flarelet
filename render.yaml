@@ -7,7 +7,7 @@ services:
     plan: free
     rootDir: backend
     dockerfilePath: ./Dockerfile
-    healthCheckPath: /api/status
+    healthCheckPath: /api/health
     autoDeploy: true
     envVars:
       - key: DATA_REPO
@@ -15,4 +15,4 @@ services:
       - key: CORS_ORIGINS
         value: https://flarelet.vercel.app
       - key: DUCKDB_MEMORY_LIMIT
-        value: 300MB
+        value: 150MB
