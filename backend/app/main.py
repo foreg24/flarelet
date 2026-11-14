@@ -19,7 +19,14 @@ app = FastAPI(title="Flarelet API", version="0.1.0")
 def _fetch_data():
     # Hosted deployments download the data after the port is open (hosts kill slow starts).
     from scripts.fetch_data import fetch
-    threading.Thread(target=fetch, daemon=True).start()
+
+    def fetch_and_warm():
+        fetch()
+        # Pre-compute the area the web app opens on, so the first visitor does not wait.
+        if store.db_path("real").exists():
+            service.calendar("real", (-66, -13.7, -60, -7.9))
+
+    threading.Thread(target=fetch_and_warm, daemon=True).start()
 
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 
