@@ -1,51 +1,36 @@
 # Deploying Flarelet for free
 
-- **Data:** a Hugging Face *dataset* holds the DuckDB file and the trained forecast.
-- **API:** a Hugging Face *Space* (Docker SDK, free CPU: 2 vCPU, 16 GB RAM) runs `backend/Dockerfile`
-  and downloads the data on start-up.
-- **Web:** Vercel (Hobby, free) builds `frontend/`.
+Live: web https://flarelet.vercel.app · API https://flarelet-api.onrender.com (docs at `/docs`).
 
-## 1. Data → Hugging Face dataset
+- **Data:** a public Hugging Face *dataset* (`yisuu24/flarelet-data`) holds a compact copy of the
+  DuckDB file and the trained forecast.
+- **API:** Render, free web service, built from `backend/Dockerfile` through the Blueprint in
+  `render.yaml`. On start-up it opens the port and then downloads the data in the background.
+- **Web:** Vercel (Hobby, free) builds `frontend/`.
+- **Keep-alive:** UptimeRobot (free) requests `/api/health` every 5 minutes, so the free
+  instance never spins down.
+
+## Update the data or the model
 
 ```bash
 cd backend
-uv run hf auth login                                   # token with "write" access
-uv run python -m scripts.publish_data <user>/flarelet-data
+uv run hf auth login                                   # once, token with "write" access
+uv run python -m scripts.publish_data yisuu24/flarelet-data
 ```
 
-FIRMS data is public, so the dataset can be public. If you make it private, add an
-`HF_TOKEN` secret (read access) to the Space.
+Then on Render: Manual Deploy → *Restart service* (the instance downloads the new files).
 
-## 2. API → Hugging Face Space
+## First-time setup
 
-Create a Space with SDK **Docker**, then push the contents of `backend/` to it, with
-this header at the top of the Space's `README.md`:
+1. **Render:** Blueprints → New Blueprint Instance → this repository. `render.yaml` sets
+   `DATA_REPO`, `CORS_ORIGINS` (the Vercel URL) and `DUCKDB_MEMORY_LIMIT` (the free plan has 512 MB).
+2. **Vercel:** import the repository with **Root Directory** `frontend` and the environment
+   variable `VITE_API_URL=https://flarelet-api.onrender.com`.
+3. **UptimeRobot:** HTTP(s) monitor on `https://flarelet-api.onrender.com/api/health`, every 5 minutes.
 
-```yaml
----
-title: Flarelet API
-sdk: docker
-app_port: 7860
----
-```
+## Limits of the free API
 
-Space settings → Variables:
-
-| Name | Value |
-|---|---|
-| `DATA_REPO` | `<user>/flarelet-data` |
-| `CORS_ORIGINS` | `https://<your-app>.vercel.app` |
-| `FIRMS_MAP_KEY` | (secret, optional) enables "fetch last N days" beyond 7 days |
-
-The API is then at `https://<user>-<space>.hf.space` (docs at `/docs`).
-
-## 3. Web → Vercel
-
-Import the GitHub repo in Vercel with **Root Directory** `frontend` (Vite is detected
-automatically) and the environment variable `VITE_API_URL=https://<user>-<space>.hf.space`.
-
-## Notes
-
-- A free Space sleeps after ~48 h without visits; the first request then takes a minute.
-- Its disk is not persistent: data loaded through the API is lost on restart. Reload by
-  re-running `publish_data` from a local copy and restarting the Space.
+- 0.1 CPU: the first calendar for a new area takes 1–2 minutes (Brazil-sized areas longer);
+  repeated requests are served from a cache. The default area is pre-computed at start-up.
+- The disk is not persistent: data loaded through "Fetch last 7 days" is lost on restart.
+- `scripts/publish_space.py` targets Hugging Face Spaces, which now need a PRO plan for Docker.
