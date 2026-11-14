@@ -1,0 +1,1011 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Flarelet Kit 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: consola de campo. Escena 3D a la izquierda (diorama del nodo), panel de instrumentos a la derecha; en teléfono se apilan. */
+:root{
+  --bg:#0e1316; --panel:#141b1f; --panel2:#1a2328; --line:#26333a; --fg:#e6ecee; --muted:#8fa0a8;
+  --accent:#7cc7d6; --scene:#0e1316;
+  --ok:#5cbf8a; --watch:#e2c15b; --prev:#f2913b; --extreme:#ff6a3d; --fire:#ff4d3a; --emerg:#86a8ff;
+  --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-data:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.45}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{display:flex;flex-direction:column;height:100%}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line);background:var(--panel)}
+.brand{font-family:var(--f-display);font-weight:700;font-size:22px;letter-spacing:.02em;display:flex;align-items:baseline;gap:8px}
+.brand small{font-family:var(--f-data);font-size:11px;color:var(--muted);font-weight:400;letter-spacing:0}
+.flame{width:14px;height:18px;align-self:center}
+.chip{font-family:var(--f-data);font-size:11px;padding:4px 8px;border:1px solid var(--line);border-radius:4px;color:var(--muted);white-space:nowrap}
+.chip b{color:var(--fg);font-weight:600}
+.spacer{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{background:transparent;border:0;padding:6px 12px;cursor:pointer;font-size:13px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--panel2);color:var(--fg);box-shadow:inset 0 -2px 0 var(--accent)}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 400px}
+.stage{position:relative;min-height:0;overflow:hidden;background:var(--scene)}
+.stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;touch-action:none}
+.labels{position:absolute;inset:0;pointer-events:none}
+.pin{pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:5px;font-family:var(--f-data);font-size:10.5px;color:var(--fg);background:rgba(14,19,22,.78);border:1px solid var(--line);border-radius:12px;padding:2px 8px 2px 3px;white-space:nowrap;transform:translateY(-14px)}
+.pin i{font-style:normal;display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--accent);color:#0e1316;font-weight:600;font-size:10px}
+.pin.sel{border-color:var(--accent)}
+.pin.new i{background:var(--watch)}
+.hide-labels .pin{display:none}
+.hud{position:absolute;display:flex;gap:8px;z-index:2}
+.hud-tl{top:12px;left:max(12px,env(safe-area-inset-left,0px));flex-direction:column;align-items:flex-start;max-width:min(360px,calc(100% - 24px))}
+.hud-tr{top:12px;right:12px;flex-wrap:wrap;justify-content:flex-end;max-width:60%}
+.hud-bl{bottom:12px;left:max(12px,env(safe-area-inset-left,0px));max-width:min(380px,calc(100% - 24px))}
+.hud-br{bottom:12px;right:12px;font-family:var(--f-data);font-size:10.5px;color:var(--muted)}
+.state{display:flex;align-items:center;gap:10px;padding:8px 12px 8px 10px;border-radius:8px;background:rgba(14,19,22,.82);border:1px solid var(--line);border-left:4px solid var(--c,var(--ok))}
+.state .dot{width:10px;height:10px;border-radius:50%;background:var(--c,var(--ok));box-shadow:0 0 0 4px color-mix(in srgb,var(--c,var(--ok)) 25%,transparent)}
+.state .lv{font-family:var(--f-display);font-size:22px;font-weight:700;letter-spacing:.02em;line-height:1}
+.state .to{font-size:12px;color:var(--muted)}
+.state.pulse .dot{animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 9px color-mix(in srgb,var(--c) 0%,transparent)}}
+.tg{background:rgba(14,19,22,.82);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font-size:12px;cursor:pointer;color:var(--muted)}
+.tg[aria-pressed="true"]{color:var(--fg);border-color:var(--accent)}
+.card{background:rgba(20,27,31,.94);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.card h3{margin:0 0 2px;font-family:var(--f-display);font-size:19px;font-weight:600;letter-spacing:.01em;text-wrap:balance}
+.card p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:8px 0 0;font-size:12px}
+.card dt{color:var(--muted)}
+.card dd{margin:0;font-family:var(--f-data);font-size:11.5px;min-width:0;overflow-wrap:anywhere}
+.tag{display:inline-block;font-family:var(--f-data);font-size:10px;padding:1px 6px;border-radius:3px;border:1px solid currentColor;vertical-align:2px;margin-left:4px;letter-spacing:.03em}
+.tag.keep{color:var(--muted)} .tag.repl{color:var(--accent)} .tag.new{color:var(--watch)} .tag.drop{color:var(--extreme)}
+.side{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;border-bottom:1px solid var(--line);padding-inline:8px}
+.tabs button{background:none;border:0;padding:11px 10px 9px;cursor:pointer;color:var(--muted);font-family:var(--f-display);font-size:16px;font-weight:600;letter-spacing:.03em;border-bottom:2px solid transparent}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.pane{flex:1;overflow-y:auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:18px}
+.pane[hidden]{display:none!important}
+.sec h4{margin:0 0 8px;font-family:var(--f-display);font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
+.sec h4 span{flex:1;height:1px;background:var(--line)}
+.risk{display:grid;gap:6px}
+.riskbar{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--ok) 0 35%,var(--watch) 35% 60%,var(--prev) 60% 80%,var(--extreme) 80% 100%);opacity:.9}
+.riskbar i{position:absolute;top:-4px;width:3px;height:18px;background:var(--fg);border-radius:2px;transform:translateX(-1px);transition:left .4s}
+.riskrow{display:flex;justify-content:space-between;font-family:var(--f-data);font-size:11px;color:var(--muted)}
+.riskrow b{color:var(--fg);font-size:13px}
+.checks{display:grid;gap:4px;margin-top:4px}
+.ck{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.ck i{width:14px;height:14px;border-radius:3px;border:1.5px solid var(--line);flex:none}
+.ck.on{color:var(--fg)} .ck.on i{background:var(--fire);border-color:var(--fire)}
+.ck code{font-family:var(--f-data);font-size:11px;margin-left:auto;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px 10px 6px;cursor:pointer;text-align:left;display:grid;gap:2px;min-width:0}
+.tile:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.tile .k{font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;gap:4px}
+.tile .k em{font-style:normal;font-family:var(--f-data);font-size:9.5px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .v{font-family:var(--f-data);font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.tile .v small{font-size:11px;color:var(--muted);font-weight:400;margin-left:3px}
+.tile canvas{width:100%;height:26px;display:block}
+.tile.hot{border-color:var(--fire)} .tile.hot .v{color:var(--fire)}
+.tile.warn .v{color:var(--prev)}
+.private{border:1px dashed var(--line);border-radius:6px;padding:14px;color:var(--muted);font-size:13px}
+.src{display:grid;gap:8px}
+.srcline{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px}
+.meter{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden;border:1px solid var(--line)}
+.meter i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:6px 10px;cursor:pointer;font-size:12.5px}
+.btn:hover{border-color:var(--accent)}
+.btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.btn.hotb{border-color:color-mix(in srgb,var(--fire) 60%,var(--line))}
+.btn.hotb[aria-pressed="true"]{background:color-mix(in srgb,var(--fire) 18%,var(--panel2));color:var(--fg)}
+.manual{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.manual input[type=range]{flex:1;accent-color:var(--accent)}
+.thermal{display:flex;gap:12px;align-items:center}
+.thermal canvas{width:112px;height:112px;image-rendering:pixelated;border-radius:4px;border:1px solid var(--line);flex:none}
+.thermal div{font-size:12px;color:var(--muted);display:grid;gap:3px}
+.thermal b{font-family:var(--f-data);color:var(--fg);font-weight:600}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.log li{border:1px solid var(--line);border-left:3px solid var(--c,var(--muted));border-radius:5px;padding:7px 9px;background:var(--panel2);font-size:12.5px;display:grid;gap:3px}
+.log .h{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+.log .h b{font-weight:600}
+.log time{font-family:var(--f-data);font-size:10.5px;color:var(--muted)}
+.log .d{color:var(--muted);font-size:12px}
+.dest{display:flex;gap:4px;flex-wrap:wrap}
+.dest span{font-family:var(--f-data);font-size:10px;padding:1px 6px;border-radius:3px;background:var(--bg);border:1px solid var(--line)}
+.dest .em{color:var(--emerg);border-color:color-mix(in srgb,var(--emerg) 50%,var(--line))}
+.empty{color:var(--muted);font-size:12.5px}
+pre{margin:0;font-family:var(--f-data);font-size:11px;line-height:1.5;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;overflow-x:auto;white-space:pre}
+.hex{font-family:var(--f-data);font-size:11px;word-break:break-all;color:var(--accent)}
+.note{font-size:12px;color:var(--muted);margin:6px 0 0}
+.thr{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;font-size:12.5px}
+.thr input{width:78px;background:var(--bg);border:1px solid var(--line);border-radius:4px;color:var(--fg);padding:4px 6px;font-family:var(--f-data);font-size:12px}
+.parts{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.parts li button{width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px 10px;cursor:pointer;display:grid;grid-template-columns:22px 1fr;gap:2px 8px}
+.parts li button.sel{border-color:var(--accent)}
+.parts .n{grid-row:span 2;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#0e1316;display:grid;place-items:center;font-family:var(--f-data);font-size:10.5px;font-weight:600}
+.parts .n.new{background:var(--watch)}
+.parts .nm{font-weight:600;font-size:13px}
+.parts .fn{font-size:12px;color:var(--muted)}
+.drop li{border:1px dashed var(--line);border-radius:6px;padding:8px 10px;font-size:12.5px;display:grid;gap:2px}
+.drop li b{text-decoration:line-through;text-decoration-color:var(--extreme)}
+.drop li span{color:var(--muted);font-size:12px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:11px;letter-spacing:.04em}
+td.num{font-family:var(--f-data);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tblwrap{overflow-x:auto}
+p.lead{margin:0;font-size:13px;color:var(--muted)}
+@media (max-width:900px){
+  .app{height:auto;min-height:100%}
+  .main{grid-template-columns:1fr}
+  .stage{height:62vh;min-height:380px}
+  .side{border-left:0;border-top:1px solid var(--line)}
+  .pane{overflow:visible}
+  .hud-tr{top:auto;bottom:12px;right:12px;max-width:calc(100% - 24px)}
+  .tg{padding:4px 7px;font-size:11.5px}
+  .hud-br{display:none}
+  .hud-bl{bottom:auto;top:78px}
+  .hud-bl .card{padding:8px 10px}
+  .hud-bl .card h3{font-size:15px}
+  .hud-bl .card p,.hud-bl .card dl{display:none}
+  .state .lv{font-size:18px}
+}
+@media (prefers-reduced-motion:reduce){.state.pulse .dot{animation:none}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg class="flame" viewBox="0 0 14 18" aria-hidden="true"><path d="M7 0c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 0 2 1 3 2 3C6 6 5 3 7 0z" fill="var(--fire)"/></svg>
+      Flarelet Kit <small>nodo FLK-0001 · v2 propuesta</small>
+    </div>
+    <span class="chip" id="srcChip">Fuente: <b>iniciando…</b></span>
+    <span class="chip">LoRa <b>915 MHz</b> · SF9</span>
+    <span class="spacer"></span>
+    <div class="seg" role="group" aria-label="Rol">
+      <button id="roleUser" aria-pressed="true">Usuario</button>
+      <button id="roleEm" aria-pressed="false">Emergencias</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <section class="stage" id="stage" aria-label="Modelo 3D del nodo">
+      <div class="hud hud-tl">
+        <div class="state" id="stateBox"><span class="dot"></span><div><div class="lv" id="stateLv">Normal</div><div class="to" id="stateTo">Monitoreo privado del usuario</div></div></div>
+      </div>
+      <div class="hud hud-tr">
+        <button class="tg" id="tgLabels" aria-pressed="true">Etiquetas</button>
+        <button class="tg" id="tgFov" aria-pressed="true">Campo térmico</button>
+        <button class="tg" id="tgSoil" aria-pressed="true">Corte de suelo</button>
+        <button class="tg" id="tgRot" aria-pressed="false">Girar</button>
+      </div>
+      <div class="hud hud-bl"><div class="card" id="partCard"></div></div>
+      <div class="hud hud-br">arrastra para girar · rueda para acercar · clic en una pieza</div>
+    </section>
+
+    <aside class="side">
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="mon">Monitoreo</button>
+        <button role="tab" aria-selected="false" data-tab="comp">Componentes</button>
+        <button role="tab" aria-selected="false" data-tab="int">Integración</button>
+      </div>
+
+      <div class="pane" id="pane-mon">
+        <div class="sec" id="secRisk">
+          <h4>Riesgo y detección <span></span></h4>
+          <div class="risk">
+            <div class="riskrow"><span>Índice de riesgo Flarelet</span><b id="riskVal">0</b></div>
+            <div class="riskbar"><i id="riskMark" style="left:0%"></i></div>
+            <div class="riskrow"><span>bajo</span><span>moderado</span><span>alto · usuario</span><span>extremo · emergencias</span></div>
+          </div>
+          <div class="checks">
+            <div class="ck" id="ck1"><i></i>Punto caliente en matriz térmica<code id="ck1v">≥ 70 °C</code></div>
+            <div class="ck" id="ck2"><i></i>Humo (PM2.5)<code id="ck2v">≥ 80 µg/m³</code></div>
+            <div class="ck" id="ck3"><i></i>Subida rápida de temperatura<code id="ck3v">≥ 1,0 °C/min</code></div>
+          </div>
+          <p class="note">Incendio probable = 2 de 3 señales durante 5 lecturas seguidas.</p>
+        </div>
+
+        <div class="sec">
+          <h4>Lecturas en vivo <span></span></h4>
+          <div class="tiles" id="tiles"></div>
+          <div class="private" id="privateNote" hidden>El monitoreo continuo es privado de la persona dueña del kit. Emergencias solo recibe alertas de riesgo extremo e incendio probable, con ubicación y hora.</div>
+        </div>
+
+        <div class="sec" id="secThermal">
+          <h4>Matriz térmica 8×8 <span></span></h4>
+          <div class="thermal"><canvas id="thermal" width="8" height="8"></canvas>
+            <div><span>Máx. <b id="thMax">–</b></span><span>Mín. <b id="thMin">–</b></span><span>Campo de visión 60°, alcance útil para una fogata ≈ 5 a 7 m.</span></div></div>
+        </div>
+
+        <div class="sec" id="secSrc">
+          <h4>Datos del PC <span></span></h4>
+          <div class="src">
+            <div class="srcline"><span id="srcName">–</span><b id="loadVal" style="font-family:var(--f-data)">0 %</b></div>
+            <div class="meter"><i id="loadBar"></i></div>
+            <div class="srcline" style="color:var(--muted)"><span id="batName">Batería: simulada</span><span id="cpuTemp"></span></div>
+            <div class="btnrow">
+              <button class="btn hotb" id="stressBtn" aria-pressed="false">Calentar CPU 30 s</button>
+            </div>
+            <div class="manual"><label for="manual"><input type="checkbox" id="manualOn"> Carga manual</label><input type="range" id="manual" min="0" max="100" value="30" disabled></div>
+            <div class="btnrow" id="scen" role="group" aria-label="Escenario"></div>
+            <p class="note">La carga de CPU se convierte en calor alrededor del nodo: más carga, más temperatura y menos humedad. Carga sostenida arriba de 60 % crea un punto caliente y humo. La batería del PC alimenta la lectura de batería cuando el navegador la expone.</p>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h4>Alertas enviadas <span></span></h4>
+          <ul class="log" id="log"><li class="empty" style="border:0;background:none;padding:0">Sin alertas. Prueba “Calentar CPU” o el escenario Incendio.</li></ul>
+        </div>
+
+        <div class="sec" id="secThr">
+          <h4>Umbrales <span></span></h4>
+          <div class="thr">
+            <label for="thrIR">Punto caliente (°C)</label><input id="thrIR" type="number" value="70" step="5">
+            <label for="thrPM">PM2.5 (µg/m³)</label><input id="thrPM" type="number" value="80" step="5">
+            <label for="thrRise">Subida (°C/min)</label><input id="thrRise" type="number" value="1" step="0.5">
+            <label for="thrHigh">Riesgo alto</label><input id="thrHigh" type="number" value="60" step="5">
+            <label for="thrExt">Riesgo extremo</label><input id="thrExt" type="number" value="80" step="5">
+          </div>
+          <p class="note">En campo se mide cada 60 s; aquí cada lectura dura 1 s para que la demo sea rápida.</p>
+        </div>
+      </div>
+
+      <div class="pane" id="pane-comp" hidden>
+        <p class="lead">Configuración v2 propuesta sobre la lista original. Toca una pieza para verla en el modelo.</p>
+        <div class="sec"><h4>Sobre el suelo <span></span></h4><ul class="parts" id="partsUp"></ul></div>
+        <div class="sec"><h4>Bajo tierra <span></span></h4><ul class="parts" id="partsDown"></ul></div>
+        <div class="sec"><h4>Quitados de la lista <span></span></h4><ul class="parts drop" id="dropped"></ul></div>
+        <div class="sec">
+          <h4>Presupuesto de energía (estimado) <span></span></h4>
+          <div class="tblwrap"><table id="power"></table></div>
+          <p class="note" id="powerNote"></p>
+        </div>
+        <div class="sec">
+          <h4>Gateway <span></span></h4>
+          <ul class="parts" id="gw"></ul>
+        </div>
+      </div>
+
+      <div class="pane" id="pane-int" hidden>
+        <div class="sec">
+          <h4>Roles y a quién llega cada cosa <span></span></h4>
+          <div class="tblwrap"><table>
+            <tr><th>Dato</th><th>Usuario</th><th>Emergencias</th></tr>
+            <tr><td>Lecturas continuas</td><td>Sí</td><td>No</td></tr>
+            <tr><td>Vigilancia (1 señal)</td><td>Sí</td><td>No</td></tr>
+            <tr><td>Riesgo alto</td><td>Sí</td><td>No</td></tr>
+            <tr><td>Riesgo extremo (prevención)</td><td>Sí</td><td>Sí, con ubicación</td></tr>
+            <tr><td>Incendio probable</td><td>Sí</td><td>Sí, prioridad alta</td></tr>
+          </table></div>
+          <p class="note">En Supabase esto se resuelve con Row Level Security: la tabla de lecturas filtra por dueño del kit y la tabla de alertas deja leer al rol emergencias solo los niveles extremo e incendio. Un incendio se marca como confirmado cuando coincide con un punto FIRMS cercano o con otro nodo.</p>
+        </div>
+        <div class="sec">
+          <h4>Último paquete LoRa <span></span></h4>
+          <div class="hex" id="hex">–</div>
+          <p class="note" id="hexNote"></p>
+        </div>
+        <div class="sec">
+          <h4>JSON que el gateway sube a Flarelet <span></span></h4>
+          <pre id="json">–</pre>
+        </div>
+        <div class="sec">
+          <h4>Cómo integrarlo <span></span></h4>
+          <pre>// 1. Insertar el visor en Flarelet (React)
+&lt;iframe src="/kit/flarelet-kit-3d.html" title="Kit Flarelet"
+        style="width:100%;height:640px;border:0" /&gt;
+
+// 2. Escuchar lecturas y alertas
+window.addEventListener('message', (e) =&gt; {
+  if (e.data?.type === 'flarelet-kit:reading') {
+    // e.data.payload  -&gt; mismo JSON de arriba
+  }
+  if (e.data?.type === 'flarelet-kit:alert') {
+    // e.data.alert -&gt; { level, to: ['usuario','emergencias'], ... }
+  }
+});
+
+// 3. Endpoints sugeridos en FastAPI
+POST /api/kits/register        // QR del kit + ubicación del teléfono
+POST /api/kits/{id}/readings   // gateway -&gt; lecturas (privadas)
+POST /api/alerts               // nivel extremo o incendio
+GET  /api/alerts?role=emergencias</pre>
+          <p class="note">Con <code>pc_bridge.py</code> corriendo en el PC, el visor abierto como archivo local lee la carga y temperatura reales de la CPU.</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const $ = (s) => document.querySelector(s);
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const fmt = (x, d = 1) => x.toLocaleString('es-CO', { minimumFractionDigits: d, maximumFractionDigits: d });
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- Catálogo de piezas (configuración v2) ---------- */
+const PARTS = {
+  panel:   { n: 2, zone: 'up', tag: 'keep', name: 'Panel solar 6 V, 3 W', fn: 'Recarga la batería; con 4 h de sol equivalente cubre de sobra el consumo diario.', iface: '→ cargador LiFePO4', power: '≈ 7 Wh/día útiles', where: 'Parte alta del mástil, inclinado al ecuador' },
+  antenna: { n: 1, zone: 'up', tag: 'keep', name: 'Antena LoRa 915 MHz, 3 dBi', fn: 'Enlace con el gateway. Cable coaxial corto de baja pérdida (RG316) hasta la caja.', iface: 'SMA / u.FL', power: '—', where: 'Brazo superior del mástil' },
+  anemo:   { n: 9, zone: 'up', tag: 'new', name: 'Anemómetro de cazoletas', fn: 'Velocidad del viento. Es la variable que más acelera la propagación y entra al índice de riesgo.', iface: 'Pulsos (reed) → GPIO 6', power: '≈ 0 (pasivo)', where: 'Punta del mástil' },
+  thermal: { n: 3, zone: 'up', tag: 'repl', name: 'Matriz térmica AMG8833 (8×8)', fn: 'Ve puntos calientes a varios metros y su pin INT despierta al ESP32. Mide de 0 a 80 °C: un fuego aparece como píxeles saturados. Reemplaza al sensor de llama IR, que solo ve ~1 m y se confunde con el sol.', iface: 'I2C 0x69 + INT → GPIO 7', power: '4,5 mA activo · 0,8 mA en reposo', where: 'Mástil, mirando hacia la vegetación' },
+  led:     { n: 10, zone: 'up', tag: 'new', name: 'LED de estado + botón de vinculación', fn: 'El botón pone el kit en modo vinculación; el LED confirma registro, batería baja y alerta.', iface: 'GPIO 47 (LED) · GPIO 0 (botón)', power: 'Destellos de 20 ms', where: 'Mástil, a la vista' },
+  qr:      { n: 10, zone: 'up', tag: 'new', name: 'Placa con QR e ID del kit', fn: 'La persona escanea el QR en Flarelet; la app toma la ubicación del teléfono y crea el kit en su cuenta.', iface: 'ID FLK-0001', power: '—', where: 'Mástil, a 1 m del suelo' },
+  shield:  { n: 4, zone: 'up', tag: 'keep', name: 'Escudo de platos ventilado', fn: 'Protege el BME280 del sol directo. Impreso en ASA o PETG blanco; el PLA se deforma al sol.', iface: '—', power: '—', where: 'Brazo del mástil, a 1,3 m' },
+  bme:     { n: 4, zone: 'up', tag: 'keep', name: 'BME280', fn: 'Temperatura, humedad y presión del aire.', iface: 'I2C 0x76', power: '3,6 µA a 1 Hz', where: 'Dentro del escudo' },
+  pm:      { n: 4, zone: 'up', tag: 'repl', name: 'PMSA003I (PM2.5)', fn: 'Humo de incendio = partículas finas. Reemplaza al ENS160, que es de aire interior y necesita minutos de calentamiento cada vez que despierta.', iface: 'I2C 0x12 · 5 V con elevador, GPIO 48', power: '≈ 170 mA desde la batería, 30 s cada 10 min', where: 'Bajo el escudo, con entrada protegida' },
+  mast:    { n: 5, zone: 'up', tag: 'keep', name: 'Mástil de aluminio + puesta a tierra', fn: 'Soporta panel, antena y sensores. Agregar varilla de tierra y protector de descargas en la antena.', iface: '—', power: '—', where: 'Sale del suelo, 2,3 m' },
+  box:     { n: 6, zone: 'down', tag: 'keep', name: 'Caja IP67 + prensaestopas + sílica', fn: 'Enterrada a 30 cm: la tierra la aísla del calor de un incendio superficial.', iface: '—', power: '—', where: 'Enterrada a 30 cm' },
+  board:   { n: 6, zone: 'down', tag: 'repl', name: 'Heltec WiFi LoRa 32 V3 (ESP32-S3 + SX1262)', fn: 'Placa con LoRa integrado: reemplaza ESP32 + SX1276 sueltos. Menos cables y el SX1262 consume menos y escucha mejor.', iface: 'SPI interno · I2C 41/42', power: 'Sueño ≈ 20 µA · TX ≈ 120 mA', where: 'Caja enterrada' },
+  battery: { n: 6, zone: 'down', tag: 'repl', name: 'Batería LiFePO4 3,2 V, 3000 mAh', fn: 'Más segura que Li-ion 18650 si hay calor o fuego cerca, y dura más ciclos. Cargador CN3791 ajustado a 3,6 V.', iface: 'Divisor de la placa → GPIO 1 (GPIO 37 lo habilita)', power: '≈ 9,6 Wh', where: 'Caja enterrada' },
+  secure:  { n: 6, zone: 'down', tag: 'new', name: 'ATECC608A + RTC DS3231', fn: 'El chip firma cada alerta para que emergencias confíe en que viene de un kit registrado. El RTC da la hora sin internet.', iface: 'I2C 0x60 / 0x68', power: '< 1 µA en reposo', where: 'Caja enterrada' },
+  hose:    { n: 6, zone: 'down', tag: 'keep', name: 'Manguera corrugada + cable de silicona', fn: 'Protege los cables de roedores y raíces; la silicona aguanta más calor que el PVC.', iface: '—', power: '—', where: 'Entre la caja y el mástil' },
+  soilT:   { n: 7, zone: 'down', tag: 'keep', name: 'DS18B20 impermeable', fn: 'Temperatura del suelo.', iface: '1-Wire → GPIO 4 (4,7 kΩ)', power: '1 mA al medir', where: 'Enterrado a 15 cm' },
+  soilM:   { n: 7, zone: 'down', tag: 'keep', name: 'Humedad de suelo capacitiva', fn: 'Humedad del suelo y la hojarasca. Calibrar seco/mojado y sellar el borde con barniz.', iface: 'Analógico → GPIO 2', power: '5 mA al medir', where: 'Superficie, entre la hojarasca' },
+  gravel:  { n: 8, zone: 'down', tag: 'keep', name: 'Grava de drenaje', fn: 'Evita que el agua se acumule bajo la caja.', iface: '—', power: '—', where: 'Bajo la caja' },
+};
+const DROPPED = [
+  ['GPS NEO-6M / M8N', 'El nodo no se mueve. La ubicación se toma una vez con el teléfono al registrar el kit. Ahorra ≈ 45 mA y dinero.'],
+  ['Módulo LoRa SX1276 suelto', 'Ya viene en la placa (SX1262).'],
+  ['Sensor de llama IR', 'Cambiado por la matriz térmica AMG8833.'],
+  ['ENS160 (o PMS5003)', 'Cambiado por PMSA003I. El PMS5003 sirve, pero es UART y algo más grande.'],
+  ['Módulo microSD', 'La placa tiene 8 MB de flash para guardar lecturas si falla el enlace; la SD se corrompe con cortes de energía.'],
+  ['TP4056', 'No sirve para panel solar ni para LiFePO4. Queda el CN3791.'],
+  ['Sensor de CO MQ-7', 'Calentador a 5 V de ~150 mA y 48 h de quemado inicial: no es viable con batería.'],
+];
+const GATEWAY = [
+  ['repl', 'Gateway LoRa', 'Para el piloto basta un ESP32 LoRa de un canal. Para muchas casas, un gateway LoRaWAN de 8 canales (RAK7268) o la red TTN.'],
+  ['keep', 'Módulo 4G SIM7600', 'Para zonas rurales. En casas con internet, el mismo ESP32 sube los datos por WiFi y se ahorra el módulo.'],
+  ['new', 'Batería de respaldo (UPS)', 'Un incendio suele cortar la luz justo cuando más importa el gateway.'],
+  ['keep', 'Caja IP65', 'Sin cambio.'],
+];
+const POWER = [
+  ['Sueño profundo (placa + sensores)', '0,025 mA', '24 h', 0.6],
+  ['Medición cada 60 s (2 s a 45 mA)', '45 mA', '0,8 h', 36],
+  ['PM2.5 30 s cada 10 min (5 V con elevador)', '170 mA', '1,2 h', 204],
+  ['Envío LoRa cada 10 min (0,2 s)', '120 mA', '0,01 h', 1],
+  ['Matriz térmica en reposo con INT', '0,8 mA', '24 h', 19.2],
+];
+
+/* ---------- Escena 3D ---------- */
+const stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+stage.prepend(renderer.domElement);
+const labelR = new CSS2DRenderer();
+labelR.domElement.className = 'labels';
+stage.appendChild(labelR.domElement);
+
+const scene = new THREE.Scene();
+const bgCol = new THREE.Color(css('--scene') || '#0e1316');
+scene.background = bgCol;
+scene.fog = new THREE.Fog(bgCol, 9, 20);
+const camera = new THREE.PerspectiveCamera(36, 1, 0.03, 60);
+camera.position.set(2.9, 1.9, 4.0);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0.1, 0.85, 0);
+controls.enableDamping = true;
+controls.minDistance = 0.8;
+controls.maxDistance = 9;
+controls.maxPolarAngle = Math.PI * 0.68;
+controls.autoRotateSpeed = 0.6;
+
+scene.add(new THREE.HemisphereLight(0xdcecff, 0x2a2219, 0.9));
+const sun = new THREE.DirectionalLight(0xfff0dc, 2.4);
+sun.position.set(3, 5.5, 3);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3.5, bottom: -2, near: 0.5, far: 14 });
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+const rim = new THREE.DirectionalLight(0x7cc7d6, 0.5);
+rim.position.set(-4, 2, -3);
+scene.add(rim);
+
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+
+const soilTex = canvasTex(512, 160, (g, w, h) => {
+  const bands = [['#4a3826', 0, .12], ['#5a4330', .12, .45], ['#6b5038', .45, .78], ['#7d6a52', .78, 1]];
+  for (const [c, a, b] of bands) { g.fillStyle = c; g.fillRect(0, a * h, w, (b - a) * h); }
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${rnd() > .5 ? '20,14,8' : '160,140,110'},${.15 + rnd() * .25})`; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 2); }
+  g.strokeStyle = 'rgba(40,28,16,.6)'; g.lineWidth = 1.5;
+  for (let i = 0; i < 14; i++) { g.beginPath(); let x = rnd() * w, y = rnd() * h * .4; g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (rnd() - .5) * 30; y += rnd() * 14; g.lineTo(x, y); } g.stroke(); }
+});
+const solarTex = canvasTex(256, 176, (g, w, h) => {
+  g.fillStyle = '#1b2c4a'; g.fillRect(0, 0, w, h);
+  const cw = w / 6, ch = h / 4;
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) {
+    const gr = g.createLinearGradient(i * cw, j * ch, (i + 1) * cw, (j + 1) * ch); gr.addColorStop(0, '#24467a'); gr.addColorStop(1, '#14284a');
+    g.fillStyle = gr; g.fillRect(i * cw + 2, j * ch + 2, cw - 4, ch - 4);
+    g.strokeStyle = 'rgba(200,210,230,.35)'; g.lineWidth = 1;
+    for (let k = 1; k < 3; k++) { g.beginPath(); g.moveTo(i * cw + 2, j * ch + k * ch / 3); g.lineTo((i + 1) * cw - 2, j * ch + k * ch / 3); g.stroke(); }
+  }
+  g.strokeStyle = '#c9ced6'; g.lineWidth = 4; g.strokeRect(0, 0, w, h);
+});
+const qrTex = canvasTex(84, 104, (g, w, h) => {
+  g.fillStyle = '#f2f2ee'; g.fillRect(0, 0, w, h);
+  const s = 3, o = 8; g.fillStyle = '#111';
+  for (let i = 0; i < 23; i++) for (let j = 0; j < 23; j++) if (rnd() > .52) g.fillRect(o + i * s, o + j * s, s, s);
+  for (const [x, y] of [[0, 0], [16, 0], [0, 16]]) { g.fillStyle = '#111'; g.fillRect(o + x * s, o + y * s, 7 * s, 7 * s); g.fillStyle = '#f2f2ee'; g.fillRect(o + (x + 1) * s, o + (y + 1) * s, 5 * s, 5 * s); g.fillStyle = '#111'; g.fillRect(o + (x + 2) * s, o + (y + 2) * s, 3 * s, 3 * s); }
+  g.fillStyle = '#111'; g.font = '600 10px monospace'; g.fillText('FLK-0001', 12, 96);
+});
+
+const partMeshes = {};
+function mat(color, o = {}) { return new THREE.MeshStandardMaterial({ color, roughness: .6, metalness: 0, ...o }); }
+function mk(geo, material, id, pos, rot, parent = scene) {
+  const m = new THREE.Mesh(geo, id ? (Array.isArray(material) ? material.map(x => x.clone()) : material.clone()) : material);
+  if (pos) m.position.set(...pos);
+  if (rot) m.rotation.set(...rot);
+  m.castShadow = true; m.receiveShadow = true;
+  if (id) { m.userData.part = id; (partMeshes[id] ||= []).push(m); }
+  parent.add(m); return m;
+}
+
+// Diorama de suelo: mitad trasera opaca, mitad delantera translúcida (corte)
+const pedestal = mk(new THREE.BoxGeometry(3.6, 0.06, 3.6), mat(0x161d21, { roughness: .9 }), null, [0.2, -0.93, 0]);
+pedestal.castShadow = false;
+const soilMat = mat(0xffffff, { map: soilTex, roughness: .95 });
+const soilBack = mk(new THREE.BoxGeometry(3.2, 0.9, 1.6), soilMat, null, [0.2, -0.45, -0.8]);
+const soilFrontMat = mat(0x6b5038, { transparent: true, opacity: 0.16, depthWrite: false, roughness: 1 });
+const soilFront = mk(new THREE.BoxGeometry(3.2, 0.9, 1.6), soilFrontMat, null, [0.2, -0.45, 0.8]);
+soilFront.castShadow = false;
+const grassMat = mat(0x5d6b3a, { roughness: 1 });
+mk(new THREE.BoxGeometry(3.2, 0.035, 1.6), grassMat, null, [0.2, 0.0175 - 0.035, -0.8]);
+const grassFrontMat = mat(0x5d6b3a, { transparent: true, opacity: 0.55, roughness: 1, depthWrite: false });
+const grassFront = mk(new THREE.BoxGeometry(3.2, 0.035, 1.6), grassFrontMat, null, [0.2, 0.0175 - 0.035, 0.8]);
+// Hojarasca y pasto
+{
+  const tuftGeo = new THREE.ConeGeometry(0.008, 0.055, 3);
+  const tuftMat = mat(0x7b7d45, { roughness: 1 });
+  const n = 420, im = new THREE.InstancedMesh(tuftGeo, tuftMat, n);
+  const d = new THREE.Object3D(); let k = 0;
+  while (k < n) {
+    const x = -1.35 + rnd() * 3.1, z = -1.55 + rnd() * 3.1;
+    if (Math.hypot(x - 0.45, z) < 0.18) continue;
+    d.position.set(x, 0.04, z); d.rotation.set((rnd() - .5) * .6, rnd() * 6, (rnd() - .5) * .6); d.scale.setScalar(.6 + rnd() * .9); d.updateMatrix();
+    im.setMatrixAt(k++, d.matrix);
+  }
+  im.castShadow = true; scene.add(im);
+  const leafGeo = new THREE.CircleGeometry(0.014, 5);
+  const leafMat = mat(0x7a5634, { side: THREE.DoubleSide, roughness: 1 });
+  const lm = new THREE.InstancedMesh(leafGeo, leafMat, 200);
+  for (let i = 0; i < 200; i++) { d.position.set(-1.35 + rnd() * 3.1, 0.004, -1.55 + rnd() * 3.1); d.rotation.set(-Math.PI / 2 + (rnd() - .5) * .3, 0, rnd() * 6); d.scale.setScalar(.7 + rnd()); d.updateMatrix(); lm.setMatrixAt(i, d.matrix); }
+  scene.add(lm);
+}
+// Grava
+{
+  const g = new THREE.IcosahedronGeometry(0.018, 0), n = 140;
+  const im = new THREE.InstancedMesh(g, mat(0x8d8a82, { roughness: .9 }), n);
+  const d = new THREE.Object3D();
+  for (let i = 0; i < n; i++) { d.position.set(-0.18 + rnd() * 0.36, -0.53 - rnd() * 0.07, -0.14 + rnd() * 0.28); d.rotation.set(rnd() * 6, rnd() * 6, 0); d.scale.setScalar(.6 + rnd() * .8); d.updateMatrix(); im.setMatrixAt(i, d.matrix); }
+  im.userData.part = 'gravel'; (partMeshes.gravel ||= []).push(im); im.receiveShadow = true; scene.add(im);
+}
+// Caja IP67 enterrada con electrónica
+const BOX = [0, -0.42, 0];
+mk(new RoundedBoxGeometry(0.28, 0.15, 0.2, 3, 0.012), mat(0x3b4247, { transparent: true, opacity: 0.38, roughness: .4, depthWrite: false }), 'box', BOX);
+mk(new RoundedBoxGeometry(0.29, 0.02, 0.21, 2, 0.008), mat(0x2c3236, { roughness: .5 }), 'box', [0, BOX[1] + 0.083, 0]);
+mk(new THREE.CylinderGeometry(0.014, 0.014, 0.025, 16), mat(0x22272a), 'box', [0.15, BOX[1] + 0.02, 0], [0, 0, Math.PI / 2]);
+mk(new THREE.BoxGeometry(0.22, 0.004, 0.14), mat(0x1f6b45, { roughness: .5 }), 'board', [0, BOX[1] - 0.055, 0]);
+mk(new THREE.BoxGeometry(0.06, 0.012, 0.026), mat(0x15181a, { roughness: .3 }), 'board', [-0.05, BOX[1] - 0.046, 0.03]);
+mk(new THREE.BoxGeometry(0.03, 0.002, 0.02), mat(0x0c1c33, { emissive: 0x16406e, emissiveIntensity: .8 }), 'board', [-0.05, BOX[1] - 0.039, 0.03]);
+mk(new THREE.CylinderGeometry(0.016, 0.016, 0.068, 20), mat(0x2f6fb5, { roughness: .35 }), 'battery', [0.045, BOX[1] - 0.035, -0.035], [0, 0, Math.PI / 2]);
+mk(new THREE.BoxGeometry(0.03, 0.006, 0.025), mat(0x2a2a2a), 'battery', [0.085, BOX[1] - 0.05, 0.04]);
+mk(new THREE.BoxGeometry(0.014, 0.004, 0.014), mat(0x111111, { metalness: .3 }), 'secure', [0.02, BOX[1] - 0.05, 0.04]);
+mk(new THREE.BoxGeometry(0.03, 0.006, 0.022), mat(0x1d3d7a), 'secure', [-0.07, BOX[1] - 0.05, -0.04]);
+for (let i = 0; i < 2; i++) mk(new THREE.BoxGeometry(0.04, 0.015, 0.03), mat(0xe8e2d0, { roughness: 1 }), 'box', [-0.09 + i * 0.05, BOX[1] - 0.05, -0.065]);
+
+// Manguera corrugada caja → mástil
+const MX = 0.45;
+{
+  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0.16, -0.40, 0), new THREE.Vector3(0.3, -0.41, 0.03), new THREE.Vector3(0.41, -0.3, 0.035), new THREE.Vector3(0.43, -0.05, 0.03), new THREE.Vector3(0.44, 0.08, 0.026)]);
+  mk(new THREE.TubeGeometry(curve, 60, 0.012, 10, false), mat(0x1a1a1a, { roughness: .7 }), 'hose');
+  for (let i = 0; i < 28; i++) { const p = curve.getPointAt(i / 28), t = curve.getTangentAt(i / 28); const r = mk(new THREE.TorusGeometry(0.0125, 0.0025, 4, 12), mat(0x222222), 'hose', [p.x, p.y, p.z]); r.lookAt(p.clone().add(t)); }
+  // cables a sondas
+  const c1 = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.14, -0.42, 0.02), new THREE.Vector3(-0.3, -0.38, 0.05), new THREE.Vector3(-0.38, -0.3, 0.05)]);
+  mk(new THREE.TubeGeometry(c1, 20, 0.003, 6), mat(0x111111), 'soilT');
+  const c2 = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.14, -0.38, -0.03), new THREE.Vector3(-0.2, -0.2, 0.0), new THREE.Vector3(-0.22, 0.05, 0.05)]);
+  mk(new THREE.TubeGeometry(c2, 20, 0.003, 6), mat(0x111111), 'soilM');
+}
+// Sondas de suelo
+mk(new THREE.CylinderGeometry(0.006, 0.006, 0.12, 12), mat(0xbfc5c9, { metalness: .9, roughness: .25 }), 'soilT', [-0.44, -0.3, 0.05], [0, 0, Math.PI / 2]);
+mk(new THREE.BoxGeometry(0.022, 0.16, 0.004), mat(0x161616, { roughness: .4 }), 'soilM', [-0.22, -0.03, 0.05]);
+mk(new THREE.BoxGeometry(0.026, 0.03, 0.012), mat(0x1f1f1f), 'soilM', [-0.22, 0.06, 0.05]);
+
+// Mástil
+const mast = mk(new THREE.CylinderGeometry(0.022, 0.022, 2.65, 24), mat(0xb9c0c6, { metalness: .85, roughness: .32 }), 'mast', [MX, 1.07, 0]);
+mk(new THREE.CylinderGeometry(0.004, 0.004, 0.7, 8), mat(0x9c6b38, { metalness: .9, roughness: .3 }), 'mast', [MX + 0.12, -0.35, -0.08]);
+function arm(y, len, dir = 1, z = 0) { return mk(new THREE.CylinderGeometry(0.008, 0.008, len, 10), mat(0xa9b0b6, { metalness: .8, roughness: .35 }), 'mast', [MX + dir * len / 2, y, z], [0, 0, Math.PI / 2]); }
+
+// Escudo de platos + BME280 + PM
+const SH = [MX + 0.26, 1.33, 0];
+arm(1.36, 0.26);
+for (let i = 0; i < 7; i++) {
+  const top = i === 6;
+  mk(new THREE.CylinderGeometry(top ? 0.075 : 0.09, top ? 0.1 : 0.095, top ? 0.02 : 0.009, 32, 1, !top), mat(0xf3f3ef, { roughness: .55, side: THREE.DoubleSide, transparent: true, opacity: .88 }), 'shield', [SH[0], SH[1] - 0.075 + i * 0.026, 0]);
+}
+for (let a = 0; a < 3; a++) mk(new THREE.CylinderGeometry(0.003, 0.003, 0.17, 6), mat(0xdedede), 'shield', [SH[0] + Math.cos(a * 2.1) * 0.07, SH[1], Math.sin(a * 2.1) * 0.07]);
+mk(new THREE.BoxGeometry(0.03, 0.006, 0.02), mat(0x7a3fa0), 'bme', [SH[0], SH[1] - 0.005, 0]);
+mk(new THREE.BoxGeometry(0.008, 0.006, 0.008), mat(0xc8c8c8, { metalness: .8 }), 'bme', [SH[0], SH[1] + 0.0, 0]);
+mk(new RoundedBoxGeometry(0.075, 0.05, 0.06, 2, 0.008), mat(0xe9e9e4, { roughness: .6 }), 'pm', [SH[0], SH[1] - 0.15, 0]);
+mk(new THREE.BoxGeometry(0.04, 0.008, 0.062), mat(0x2b2b2b), 'pm', [SH[0], SH[1] - 0.178, 0]);
+
+// Placa QR y LED de estado
+mk(new THREE.BoxGeometry(0.085, 0.105, 0.004), mat(0xffffff, { map: qrTex, roughness: .5 }), 'qr', [MX, 0.95, 0.026]);
+mk(new RoundedBoxGeometry(0.05, 0.07, 0.03, 2, 0.006), mat(0x2b3034), 'led', [MX, 1.62, 0.03]);
+const ledMesh = mk(new THREE.SphereGeometry(0.011, 16, 12), mat(0x5cbf8a, { emissive: 0x5cbf8a, emissiveIntensity: 2 }), 'led', [MX, 1.635, 0.046]);
+mk(new THREE.CylinderGeometry(0.008, 0.008, 0.006, 14), mat(0xcf3a2a), 'led', [MX, 1.605, 0.046], [Math.PI / 2, 0, 0]);
+const ledLight = new THREE.PointLight(0x5cbf8a, 0.25, 0.8); ledLight.position.set(MX, 1.64, 0.1); scene.add(ledLight);
+
+// Fuego simulado y matriz térmica apuntando hacia él
+const FIRE = new THREE.Vector3(-0.85, 0.0, -0.7);
+const TH = new THREE.Vector3(MX, 1.86, 0.05);
+const thermalG = new THREE.Group(); thermalG.position.copy(TH); scene.add(thermalG);
+mk(new RoundedBoxGeometry(0.05, 0.04, 0.045, 2, 0.006), mat(0x23282c), 'thermal', [0, 0, 0], null, thermalG);
+mk(new THREE.CylinderGeometry(0.009, 0.011, 0.012, 20), mat(0x0b0b0b, { metalness: .6, roughness: .15 }), 'thermal', [0, 0, 0.028], [Math.PI / 2, 0, 0], thermalG);
+thermalG.lookAt(FIRE);
+const fovLen = TH.distanceTo(FIRE) + 0.4;
+const fovGeo = new THREE.ConeGeometry(Math.tan(THREE.MathUtils.degToRad(30)) * fovLen, fovLen, 4, 1, true);
+fovGeo.translate(0, -fovLen / 2, 0); fovGeo.rotateX(-Math.PI / 2); fovGeo.rotateZ(Math.PI / 4);
+const fovMat = new THREE.MeshBasicMaterial({ color: 0xff7a3d, transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false });
+const fov = new THREE.Mesh(fovGeo, fovMat); thermalG.add(fov);
+const fovEdges = new THREE.LineSegments(new THREE.EdgesGeometry(fovGeo), new THREE.LineBasicMaterial({ color: 0xff8a4d, transparent: true, opacity: 0.3 }));
+thermalG.add(fovEdges);
+
+// Panel solar, antena y anemómetro
+const panelG = new THREE.Group(); panelG.position.set(MX, 2.43, 0.03); panelG.rotation.x = -0.42; scene.add(panelG);
+mk(new THREE.BoxGeometry(0.36, 0.014, 0.25), [mat(0xb8bec4, { metalness: .7 }), mat(0xb8bec4, { metalness: .7 }), mat(0xffffff, { map: solarTex, roughness: .25, metalness: .3 }), mat(0x2a2f33), mat(0xb8bec4, { metalness: .7 }), mat(0xb8bec4, { metalness: .7 })], 'panel', [0, 0, 0], null, panelG);
+mk(new THREE.BoxGeometry(0.04, 0.06, 0.04), mat(0x8c9399, { metalness: .7 }), 'panel', [MX, 2.38, 0]);
+arm(2.25, 0.16, -1);
+mk(new THREE.CylinderGeometry(0.006, 0.009, 0.34, 10), mat(0xf0f0ea, { roughness: .45 }), 'antenna', [MX - 0.16, 2.42, 0]);
+mk(new THREE.CylinderGeometry(0.012, 0.012, 0.03, 12), mat(0x9aa1a7, { metalness: .8 }), 'antenna', [MX - 0.16, 2.25, 0]);
+arm(2.12, 0.2);
+const anemoG = new THREE.Group(); anemoG.position.set(MX + 0.2, 2.22, 0); scene.add(anemoG);
+mk(new THREE.CylinderGeometry(0.006, 0.006, 0.2, 10), mat(0x9aa1a7, { metalness: .8 }), 'anemo', [MX + 0.2, 2.12, 0]);
+for (let i = 0; i < 3; i++) {
+  const a = i * Math.PI * 2 / 3;
+  const armM = mk(new THREE.CylinderGeometry(0.003, 0.003, 0.09, 6), mat(0x9aa1a7, { metalness: .8 }), 'anemo', [Math.cos(a) * 0.045, 0, Math.sin(a) * 0.045], [0, -a, Math.PI / 2], anemoG);
+  const cup = mk(new THREE.SphereGeometry(0.018, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xf0f0ea, { side: THREE.DoubleSide }), 'anemo', [Math.cos(a) * 0.09, 0, Math.sin(a) * 0.09], [0, -a, Math.PI / 2], anemoG);
+}
+
+// Fuego y humo
+const fireG = new THREE.Group(); fireG.position.copy(FIRE); scene.add(fireG);
+const flames = [];
+for (let i = 0; i < 7; i++) {
+  const f = new THREE.Mesh(new THREE.ConeGeometry(0.035 + rnd() * 0.03, 0.18 + rnd() * 0.12, 7), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffa53a : 0xff5a2a, transparent: true, opacity: .85 }));
+  f.position.set((rnd() - .5) * .16, 0.08, (rnd() - .5) * .16); f.userData.ph = rnd() * 6; fireG.add(f); flames.push(f);
+}
+const ember = new THREE.Mesh(new THREE.CircleGeometry(0.16, 24), new THREE.MeshBasicMaterial({ color: 0x3a1a0a, transparent: true, opacity: .8 }));
+ember.rotation.x = -Math.PI / 2; ember.position.y = 0.006; fireG.add(ember);
+const fireLight = new THREE.PointLight(0xff7a2a, 0, 3); fireLight.position.set(0, 0.25, 0); fireG.add(fireLight);
+fireG.visible = false;
+const smokeN = 260;
+const smokeGeo = new THREE.BufferGeometry();
+const smokePos = new Float32Array(smokeN * 3), smokeLife = new Float32Array(smokeN);
+for (let i = 0; i < smokeN; i++) { smokeLife[i] = rnd(); }
+smokeGeo.setAttribute('position', new THREE.BufferAttribute(smokePos, 3));
+const puff = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(200,200,200,.9)'); r.addColorStop(1, 'rgba(200,200,200,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+const smokeMat = new THREE.PointsMaterial({ size: 0.55, map: puff, transparent: true, opacity: 0, depthWrite: false, color: 0x9a9a9a });
+const smoke = new THREE.Points(smokeGeo, smokeMat); scene.add(smoke);
+
+// Etiquetas
+const pins = {};
+function pin(id, pos, text) {
+  const el = document.createElement('div');
+  const p = PARTS[id];
+  el.className = 'pin' + (p.tag === 'new' ? ' new' : '');
+  el.innerHTML = `<i>${p.n}</i>${text}`;
+  el.addEventListener('pointerdown', (e) => e.stopPropagation());
+  el.addEventListener('click', (e) => { e.stopPropagation(); select(id); });
+  const o = new CSS2DObject(el); o.position.set(...pos); scene.add(o); pins[id] = el;
+}
+pin('panel', [MX, 2.55, 0.05], 'Panel solar');
+pin('antenna', [MX - 0.16, 2.62, 0], 'Antena LoRa');
+pin('anemo', [MX + 0.22, 2.3, 0], 'Anemómetro');
+pin('thermal', [MX - 0.02, 1.93, 0.08], 'Matriz térmica');
+pin('led', [MX - 0.03, 1.69, 0.05], 'LED + botón');
+pin('shield', [SH[0] + 0.05, 1.47, 0], 'Escudo · BME280');
+pin('pm', [SH[0] + 0.07, 1.16, 0], 'PM2.5');
+pin('qr', [MX - 0.02, 1.03, 0.03], 'QR del kit');
+pin('mast', [MX, 0.45, 0.03], 'Mástil');
+pin('board', [-0.04, -0.33, 0.05], 'ESP32-S3 + LoRa');
+pin('battery', [0.08, -0.45, -0.06], 'LiFePO4');
+pin('soilM', [-0.22, 0.12, 0.05], 'Humedad suelo');
+pin('soilT', [-0.46, -0.27, 0.05], 'Temp. suelo');
+pin('gravel', [0, -0.58, 0.12], 'Grava');
+
+// Selección
+let selected = null;
+const accent = new THREE.Color(css('--accent') || '#7cc7d6');
+function select(id) {
+  if (selected) for (const m of partMeshes[selected] || []) if (m.material.emissive && m.userData.e0 !== undefined) { m.material.emissive.setHex(m.userData.e0); m.material.emissiveIntensity = m.userData.ei0; delete m.userData.e0; }
+  Object.values(pins).forEach(p => p.classList.remove('sel'));
+  document.querySelectorAll('.parts button').forEach(b => b.classList.toggle('sel', b.dataset.id === id));
+  selected = id;
+  for (const m of partMeshes[id] || []) if (m.material.emissive && m !== ledMesh && m.userData.e0 === undefined) { m.userData.e0 = m.material.emissive.getHex(); m.userData.ei0 = m.material.emissiveIntensity; m.material.emissive.copy(accent); m.material.emissiveIntensity = 0.45; }
+  pins[id]?.classList.add('sel');
+  const p = PARTS[id];
+  const tagTxt = { keep: 'se mantiene', repl: 'reemplazo', new: 'nuevo' }[p.tag];
+  $('#partCard').innerHTML = `<h3>${p.name}<span class="tag ${p.tag}">${tagTxt}</span></h3><p>${p.fn}</p><dl><dt>Dónde</dt><dd>${p.where}</dd><dt>Conexión</dt><dd>${p.iface}</dd><dt>Consumo</dt><dd>${p.power}</dd></dl>`;
+}
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(scene.children, true).find(h => h.object.userData.part && h.object.visible);
+  if (hit) select(hit.object.userData.part);
+});
+
+// Toggles
+function toggle(btn, fn) { btn.addEventListener('click', () => { const v = btn.getAttribute('aria-pressed') !== 'true'; btn.setAttribute('aria-pressed', v); fn(v); }); }
+toggle($('#tgLabels'), v => stage.classList.toggle('hide-labels', !v));
+toggle($('#tgFov'), v => { fov.visible = fovEdges.visible = v; });
+toggle($('#tgSoil'), v => { soilFrontMat.opacity = v ? 0.16 : 1; soilFrontMat.depthWrite = !v; grassFrontMat.opacity = v ? .55 : 1; soilFrontMat.map = v ? null : soilTex; soilFrontMat.color.set(v ? 0x6b5038 : 0xffffff); soilFrontMat.needsUpdate = true; });
+toggle($('#tgRot'), v => { controls.autoRotate = v; });
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); labelR.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  camera.position.sub(controls.target).setLength(w < 520 ? 8.2 : 6.4).add(controls.target);
+}
+new ResizeObserver(resize).observe(stage); resize();
+camera.position.set(3.4, 2.6, 5.0); resize();
+
+/* ---------- Fuentes de datos del PC ---------- */
+const src = { kind: 'bench', raw: 0, load: 0 };
+// 1) Puente local (pc_bridge.py) cuando el visor se abre como archivo o en localhost
+const BRIDGE = 'http://127.0.0.1:8765/metrics';
+const canBridge = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const bridge = { ok: false, at: 0, cpu: null, temp: null, battery: null, plugged: null };
+async function pollBridge() {
+  if (!canBridge) return;
+  try {
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 800);
+    const r = await fetch(BRIDGE, { signal: ctl.signal, cache: 'no-store' }); clearTimeout(to);
+    const j = await r.json(); Object.assign(bridge, j, { ok: true, at: performance.now() });
+  } catch { bridge.ok = false; }
+  setTimeout(pollBridge, bridge.ok ? 1000 : 8000);
+}
+pollBridge();
+// 2) Compute Pressure API (Chrome)
+const pressure = { ok: false, val: null };
+(async () => {
+  try {
+    if (!('PressureObserver' in window)) return;
+    const map = { nominal: 0.12, fair: 0.42, serious: 0.75, critical: 0.97 };
+    const po = new PressureObserver((recs) => { pressure.val = map[recs[recs.length - 1].state]; });
+    await po.observe('cpu', { sampleInterval: 1000 }); pressure.ok = true;
+  } catch { pressure.ok = false; }
+})();
+// 3) Latencia de un microbenchmark: si la CPU está ocupada, tarda más
+let benchBase = Infinity, benchLoad = 0, sink = 0; const benchHist = [];
+setInterval(() => {
+  const t0 = performance.now(); let x = 0;
+  for (let i = 0; i < 250000; i++) x += Math.sqrt(i) * 1.0001;
+  sink += x; const dt = performance.now() - t0;
+  benchHist.push(dt); if (benchHist.length > 3) benchHist.shift();
+  benchBase = Math.min(benchBase * 1.003, dt);
+  const med = [...benchHist].sort((a, b) => a - b)[1] ?? dt;
+  benchLoad = clamp((med / benchBase - 1) / 1.0, 0, 1);
+}, 400);
+// Batería del PC
+let batt = null;
+try { navigator.getBattery?.().then(b => { batt = b; }).catch(() => {}); } catch {}
+
+// Estrés de CPU con Web Workers
+let workers = [], stressEnd = 0;
+const workerURL = URL.createObjectURL(new Blob(['for(;;){let x=0;for(let i=0;i<1e7;i++)x+=Math.sqrt(i);}'], { type: 'text/javascript' }));
+function stopStress() { workers.forEach(w => w.terminate()); workers = []; stressEnd = 0; $('#stressBtn').setAttribute('aria-pressed', 'false'); $('#stressBtn').textContent = 'Calentar CPU 30 s'; }
+$('#stressBtn').addEventListener('click', () => {
+  if (workers.length) return stopStress();
+  const n = Math.max(2, navigator.hardwareConcurrency || 4);
+  try { for (let i = 0; i < n; i++) workers.push(new Worker(workerURL)); } catch { return; }
+  stressEnd = performance.now() + 30000; $('#stressBtn').setAttribute('aria-pressed', 'true');
+});
+$('#manualOn').addEventListener('change', (e) => { $('#manual').disabled = !e.target.checked; });
+
+function readLoad() {
+  let raw, kind, label;
+  if ($('#manualOn').checked) { raw = $('#manual').value / 100; kind = 'manual'; label = 'Carga manual'; }
+  else if (bridge.ok && bridge.cpu != null) { raw = bridge.cpu / 100; kind = 'bridge'; label = 'CPU real (pc_bridge.py)'; }
+  else if (pressure.ok && pressure.val != null) { raw = pressure.val; kind = 'pressure'; label = 'Presión de CPU (navegador)'; }
+  else { raw = benchLoad; kind = 'bench'; label = 'CPU estimada por latencia'; }
+  if (workers.length && kind === 'bench') raw = Math.max(raw, benchLoad);
+  src.load += (raw - src.load) * 0.4; src.kind = kind; src.label = label; return src.load;
+}
+
+/* ---------- Simulación del nodo ---------- */
+const SCEN = {
+  normal:  { name: 'Normal',          dT: 0, dRH: 0,   ws: 0,   sm: null, pm: 0,   fire: 0 },
+  seca:    { name: 'Temporada seca',  dT: 4, dRH: -12, ws: 1.5, sm: 12,   pm: 0,   fire: 0 },
+  calor:   { name: 'Ola de calor',    dT: 9, dRH: -22, ws: 5,   sm: 8,    pm: 0,   fire: 0 },
+  humo:    { name: 'Humo lejano',     dT: 1, dRH: -4,  ws: 2,   sm: null, pm: 110, fire: 0 },
+  fuego:   { name: 'Incendio',        dT: 5, dRH: -15, ws: 3,   sm: 10,   pm: 0,   fire: 1 },
+};
+let scen = 'normal';
+for (const [k, v] of Object.entries(SCEN)) {
+  const b = document.createElement('button'); b.className = 'btn'; b.textContent = v.name; b.dataset.k = k;
+  b.setAttribute('aria-pressed', k === scen);
+  b.addEventListener('click', () => { scen = k; document.querySelectorAll('#scen .btn').forEach(x => x.setAttribute('aria-pressed', x.dataset.k === k)); });
+  $('#scen').appendChild(b);
+}
+const R = { ta: 22, rh: 64, pm: 7, ir: 25, ws: 2, sm: 30, st: 18, bat: 82, risk: 0, heat: 0, seq: 0 };
+const HIST = { ta: [], rh: [], pm: [], ir: [], ws: [], sm: [], st: [], bat: [] };
+const noise = (a) => (Math.random() - .5) * 2 * a;
+const LOC = { lat: 4.6486, lon: -74.0435, label: 'Cerros Orientales, Bogotá (ejemplo)' };
+const TILES = [
+  ['ta', 'Temp. aire', '°C', 'BME280', 'bme', 1], ['rh', 'Humedad aire', '%', 'BME280', 'bme', 0],
+  ['pm', 'Humo PM2.5', 'µg/m³', 'PMSA003I', 'pm', 0], ['ir', 'Máx. térmica', '°C', 'AMG8833', 'thermal', 0],
+  ['ws', 'Viento', 'm/s', 'anemómetro', 'anemo', 1], ['sm', 'Humedad suelo', '%', 'capacitivo', 'soilM', 0],
+  ['st', 'Temp. suelo', '°C', 'DS18B20', 'soilT', 1], ['bat', 'Batería', '%', 'LiFePO4', 'battery', 0],
+];
+const tileEls = {};
+for (const [k, label, unit, sensor, part] of TILES) {
+  const b = document.createElement('button'); b.className = 'tile';
+  b.innerHTML = `<span class="k">${label}<em>${sensor}</em></span><span class="v"><span>–</span><small>${unit}</small></span><canvas></canvas>`;
+  b.addEventListener('click', () => select(part));
+  $('#tiles').appendChild(b); tileEls[k] = b;
+}
+const thr = () => ({ ir: +$('#thrIR').value, pm: +$('#thrPM').value, rise: +$('#thrRise').value, high: +$('#thrHigh').value, ext: +$('#thrExt').value });
+
+const LEVELS = [
+  { id: 'normal', name: 'Normal', c: '--ok', to: 'Monitoreo privado del usuario', dest: [] },
+  { id: 'watch', name: 'Vigilancia', c: '--watch', to: 'Aviso solo al usuario', dest: ['Usuario'] },
+  { id: 'high', name: 'Riesgo alto', c: '--prev', to: 'Prevención: aviso al usuario', dest: ['Usuario'] },
+  { id: 'ext', name: 'Riesgo extremo', c: '--extreme', to: 'Prevención: usuario + emergencias', dest: ['Usuario', 'Emergencias'] },
+  { id: 'fire', name: 'Incendio probable', c: '--fire', to: 'Alerta a emergencias + usuario', dest: ['Usuario', 'Emergencias'] },
+];
+let level = 0, pendingDown = 0, fireStreak = 0;
+const events = [];
+let role = 'user';
+
+function step() {
+  const L = readLoad();
+  const sc = SCEN[scen];
+  const now = new Date(), hr = now.getHours() + now.getMinutes() / 60;
+  const diurnal = Math.sin((hr - 9) / 24 * Math.PI * 2);
+  const drive = Math.max(0, (L - 0.6) / 0.4) + sc.fire;
+  R.heat = clamp(R.heat + (drive > 0 ? drive * 0.05 : -0.035), 0, 1);
+  const prevTa = R.ta;
+  R.ta += (21 + 4 * diurnal + L * 14 + sc.dT + R.heat * 9 - R.ta) * 0.12 + noise(0.06);
+  R.rh += (clamp(68 - (R.ta - 21) * 2.3 + sc.dRH, 5, 98) - R.rh) * 0.15 + noise(0.25);
+  R.pm = Math.max(0, R.pm + (6 + sc.pm + R.heat * 230 - R.pm) * 0.18 + noise(0.5));
+  R.ir = Math.min(80, R.ir + (R.ta + 3 + R.heat * R.heat * 260 - R.ir) * 0.3 + noise(0.2)); // la AMG8833 satura en 80 °C
+  R.ws = Math.max(0, R.ws + (1.8 + sc.ws + 1.1 * Math.sin(performance.now() / 9000) + R.heat * 2 - R.ws) * 0.2 + noise(0.25));
+  R.sm += ((sc.sm ?? (31 - L * 6)) - R.sm) * 0.05 + noise(0.05);
+  R.st += (R.ta * 0.45 + 9 + R.heat * 6 - R.st) * 0.04;
+  if (batt) R.bat = batt.level * 100; else R.bat = clamp(R.bat + (diurnal > 0 ? 0.01 : -0.004), 5, 100);
+  R.seq++;
+  for (const k in HIST) { HIST[k].push(R[k]); if (HIST[k].length > 90) HIST[k].shift(); }
+  const t = thr();
+  const ta5 = HIST.ta.length > 5 ? HIST.ta[HIST.ta.length - 6] : R.ta;
+  const rise = (R.ta - ta5) / 5; // °C por "minuto" (1 lectura = 1 min de campo)
+  R.risk = clamp((R.ta - 18) * 1.7 + (65 - R.rh) * 0.75 + R.ws * 2.8 + (32 - R.sm) * 1.1, 0, 100);
+  const c1 = R.ir >= t.ir, c2 = R.pm >= t.pm, c3 = rise >= t.rise;
+  const nSig = c1 + c2 + c3;
+  fireStreak = nSig >= 2 ? fireStreak + 1 : 0;
+  let target = 0;
+  if (fireStreak >= 5) target = 4;
+  else if (R.risk >= t.ext) target = 3;
+  else if (R.risk >= t.high) target = 2;
+  else if (nSig >= 1 && (c1 || c2)) target = 1;
+  if (target > level) { setLevel(target, { c1, c2, c3, rise }); pendingDown = 0; }
+  else if (target < level) { if (++pendingDown >= 6) { setLevel(target, { c1, c2, c3, rise }); pendingDown = 0; } }
+  else pendingDown = 0;
+  R.rise = rise; R.c = [c1, c2, c3];
+  render();
+  emitReading();
+}
+
+function setLevel(n, s) {
+  const from = level; level = n; const L = LEVELS[n];
+  const up = n > from;
+  let detail;
+  if (n === 4) detail = `Punto caliente ${fmt(R.ir, 0)} °C, PM2.5 ${fmt(R.pm, 0)} µg/m³. Ubicación ${LOC.lat}, ${LOC.lon}. Verificación con FIRMS: pendiente.`;
+  else if (n === 3 || n === 2) detail = `Índice ${fmt(R.risk, 0)}: ${fmt(R.ta)} °C, humedad ${fmt(R.rh, 0)} %, viento ${fmt(R.ws)} m/s, suelo ${fmt(R.sm, 0)} %.`;
+  else if (n === 1) detail = s.c1 ? `Punto caliente aislado de ${fmt(R.ir, 0)} °C sin humo. Puede ser sol o una fogata controlada.` : `Humo ${fmt(R.pm, 0)} µg/m³ sin punto caliente cerca. Posible incendio lejano.`;
+  else detail = 'Las lecturas volvieron a valores normales.';
+  const ev = { time: new Date(), title: up || n ? L.name : 'Vuelve a normal', detail, dest: n === 0 ? ['Usuario'] : L.dest, c: L.c, level: L.id };
+  if (!up && n > 0) ev.title = `Baja a ${L.name.toLowerCase()}`;
+  events.unshift(ev); if (events.length > 30) events.pop();
+  renderLog();
+  const msg = { type: 'flarelet-kit:alert', alert: { kit: 'FLK-0001', level: L.id, to: ev.dest.map(d => d.toLowerCase()), at: ev.time.toISOString(), detail, lat: LOC.lat, lon: LOC.lon } };
+  try { if (window.parent !== window) window.parent.postMessage(msg, '*'); } catch {}
+  window.dispatchEvent(new CustomEvent('flarelet:alert', { detail: msg.alert }));
+}
+
+function renderLog() {
+  const list = role === 'em' ? events.filter(e => e.dest.includes('Emergencias')) : events;
+  const ul = $('#log');
+  if (!list.length) { ul.innerHTML = `<li class="empty" style="border:0;background:none;padding:0">${role === 'em' ? 'Emergencias no ha recibido alertas de este kit.' : 'Sin alertas. Prueba “Calentar CPU” o el escenario Incendio.'}</li>`; return; }
+  ul.innerHTML = list.map(e => `<li style="--c:var(${e.c})"><div class="h"><b>${e.title}</b><time>${e.time.toLocaleTimeString('es-CO')}</time></div><div class="d">${e.detail}</div><div class="dest">${e.dest.map(d => `<span class="${d === 'Emergencias' ? 'em' : ''}">→ ${d}</span>`).join('')}${e.dest.includes('Emergencias') ? '<span>firmado ATECC608A</span>' : ''}</div></li>`).join('');
+}
+
+function spark(cv, data, color) {
+  const dpr = Math.min(devicePixelRatio, 2), w = cv.clientWidth * dpr, h = cv.clientHeight * dpr;
+  if (!w) return;
+  if (cv.width !== w) { cv.width = w; cv.height = h; }
+  const g = cv.getContext('2d'); g.clearRect(0, 0, w, h);
+  if (data.length < 2) return;
+  let mn = Math.min(...data), mx = Math.max(...data); if (mx - mn < 1e-6) { mx += 1; mn -= 1; }
+  const X = (i) => i / (90 - 1) * w, Y = (v) => h - 2 * dpr - (v - mn) / (mx - mn) * (h - 4 * dpr);
+  const off = 90 - data.length;
+  g.beginPath(); data.forEach((v, i) => i ? g.lineTo(X(i + off), Y(v)) : g.moveTo(X(i + off), Y(v)));
+  g.strokeStyle = color; g.lineWidth = 1.5 * dpr; g.stroke();
+  g.lineTo(X(data.length - 1 + off), h); g.lineTo(X(off), h); g.closePath();
+  g.globalAlpha = .12; g.fillStyle = color; g.fill(); g.globalAlpha = 1;
+  g.beginPath(); g.arc(X(data.length - 1 + off), Y(data[data.length - 1]), 2.2 * dpr, 0, 7); g.fillStyle = color; g.fill();
+}
+
+const thCv = $('#thermal'), thG = thCv.getContext('2d');
+function iron(v) { // 0..1 → paleta "iron"
+  const stops = [[0, [10, 10, 40]], [.3, [90, 20, 120]], [.55, [210, 50, 40]], [.8, [250, 160, 20]], [1, [255, 250, 210]]];
+  for (let i = 1; i < stops.length; i++) if (v <= stops[i][0]) { const [a, ca] = stops[i - 1], [b, cb] = stops[i]; const t = (v - a) / (b - a); return ca.map((c, k) => Math.round(c + (cb[k] - c) * t)); }
+  return stops[4][1];
+}
+function renderThermal() {
+  const img = thG.createImageData(8, 8); let mn = 1e9, mx = -1e9; const vals = [];
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+    const d = Math.hypot(x - 2.2, y - 5.3);
+    const v = R.ta + 1.5 * (y / 7) + noise(0.3) + (R.ir - R.ta - 3) * Math.exp(-d * d / 1.6);
+    vals.push(v); mn = Math.min(mn, v); mx = Math.max(mx, v);
+  }
+  const lo = Math.min(mn, 15), hi = Math.max(mx, 45);
+  vals.forEach((v, i) => { const [r, g, b] = iron(clamp((v - lo) / (hi - lo), 0, 1)); img.data.set([r, g, b, 255], i * 4); });
+  thG.putImageData(img, 0, 0);
+  $('#thMax').textContent = `${fmt(mx, 1)} °C`; $('#thMin').textContent = `${fmt(mn, 1)} °C`;
+}
+
+function render() {
+  const L = LEVELS[level];
+  const sb = $('#stateBox'); sb.style.setProperty('--c', `var(${L.c})`); sb.classList.toggle('pulse', level >= 3);
+  $('#stateLv').textContent = L.name;
+  $('#stateTo').textContent = role === 'em' && level < 3 ? 'Sin alertas para emergencias' : L.to;
+  const col = css(L.c); ledMesh.material.color.set(col); ledMesh.material.emissive.set(col); ledLight.color.set(col);
+  $('#riskVal').textContent = fmt(R.risk, 0); $('#riskMark').style.left = `${R.risk}%`;
+  const t = thr();
+  ['ck1', 'ck2', 'ck3'].forEach((id, i) => $('#' + id).classList.toggle('on', R.c[i]));
+  $('#ck1v').textContent = `${fmt(R.ir, 0)} / ${t.ir} °C`; $('#ck2v').textContent = `${fmt(R.pm, 0)} / ${t.pm} µg/m³`; $('#ck3v').textContent = `${fmt(R.rise, 1)} / ${fmt(t.rise, 1)} °C/min`;
+  for (const [k, , , , , d] of TILES) {
+    const el = tileEls[k]; el.querySelector('.v span').textContent = fmt(R[k], d);
+    const hot = (k === 'ir' && R.c[0]) || (k === 'pm' && R.c[1]);
+    const warn = (k === 'rh' && R.rh < 30) || (k === 'sm' && R.sm < 15) || (k === 'ws' && R.ws > 6) || (k === 'ta' && R.ta > 32) || (k === 'bat' && R.bat < 20);
+    el.classList.toggle('hot', hot); el.classList.toggle('warn', !hot && warn);
+    spark(el.querySelector('canvas'), HIST[k], hot ? css('--fire') : warn ? css('--prev') : css('--accent'));
+  }
+  renderThermal();
+  $('#srcName').textContent = src.label; $('#loadVal').textContent = `${Math.round(src.load * 100)} %`; $('#loadBar').style.width = `${src.load * 100}%`;
+  $('#srcChip').innerHTML = `Fuente: <b>${src.label}</b>`;
+  $('#batName').textContent = batt ? `Batería del PC: ${Math.round(batt.level * 100)} %${batt.charging ? ' · cargando' : ''}` : (bridge.ok && bridge.battery != null ? `Batería del PC: ${Math.round(bridge.battery)} %` : 'Batería: simulada');
+  $('#cpuTemp').textContent = bridge.ok && bridge.temp != null ? `CPU ${fmt(bridge.temp, 0)} °C` : '';
+  if (bridge.ok && bridge.battery != null && !batt) R.bat = bridge.battery;
+  if (stressEnd) { const s = Math.ceil((stressEnd - performance.now()) / 1000); if (s <= 0) stopStress(); else $('#stressBtn').textContent = `Detener (${s} s)`; }
+}
+
+/* ---------- Paquete LoRa y JSON ---------- */
+function airtime(n, sf = 9, bw = 125e3, cr = 1, pre = 8) { const ts = 2 ** sf / bw, de = sf >= 11 ? 1 : 0; const pl = 8 + Math.max(Math.ceil((8 * n - 4 * sf + 28 + 16) / (4 * (sf - 2 * de))) * (cr + 4), 0); return (pre + 4.25) * ts + pl * ts; }
+function encode() {
+  const b = new ArrayBuffer(24), v = new DataView(b);
+  v.setUint32(0, 0x464C0001); v.setUint16(4, R.seq & 0xffff); v.setInt16(6, Math.round(R.ta * 100)); v.setUint8(8, clamp(Math.round(R.rh * 2), 0, 255));
+  v.setUint16(9, clamp(Math.round(R.pm), 0, 65535)); v.setInt16(11, clamp(Math.round(R.ir * 10), -32768, 32767)); v.setUint8(13, clamp(Math.round(R.ws * 10), 0, 255));
+  v.setUint8(14, clamp(Math.round(R.sm * 2), 0, 255)); v.setInt16(15, Math.round(R.st * 100)); v.setUint8(17, clamp(Math.round(R.bat), 0, 100)); v.setUint8(18, Math.round(R.risk)); v.setUint8(19, level | (R.c[0] << 4) | (R.c[1] << 5) | (R.c[2] << 6));
+  let h = 0x811c9dc5; for (let i = 0; i < 20; i++) { h ^= v.getUint8(i); h = Math.imul(h, 0x01000193) >>> 0; } v.setUint32(20, h);
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(' ');
+}
+let lastPayload = null;
+function emitReading() {
+  const payload = {
+    kit_id: 'FLK-0001', seq: R.seq, ts: new Date().toISOString(),
+    location: { lat: LOC.lat, lon: LOC.lon, source: 'registro con teléfono' },
+    air: { temp_c: +R.ta.toFixed(2), rh_pct: +R.rh.toFixed(1), wind_ms: +R.ws.toFixed(1) },
+    smoke: { pm25_ugm3: Math.round(R.pm) },
+    thermal: { max_c: +R.ir.toFixed(1) },
+    soil: { moisture_pct: +R.sm.toFixed(1), temp_c: +R.st.toFixed(2) },
+    battery_pct: Math.round(R.bat), risk_index: Math.round(R.risk),
+    status: LEVELS[level].id, signals: { hotspot: R.c[0], smoke: R.c[1], fast_rise: R.c[2] },
+    visibility: level >= 3 ? 'usuario+emergencias' : 'solo_usuario',
+  };
+  lastPayload = payload;
+  if (R.seq % 2 === 0) {
+    $('#hex').textContent = encode();
+    $('#hexNote').textContent = `24 bytes (incluye 4 de código de integridad simulado) · ≈ ${fmt(airtime(24) * 1000, 0)} ms en el aire con SF9 / 125 kHz. El gateway lo convierte al JSON de abajo.`;
+    $('#json').textContent = JSON.stringify(payload, null, 2);
+  }
+  try { if (window.parent !== window) window.parent.postMessage({ type: 'flarelet-kit:reading', payload }, '*'); } catch {}
+}
+window.FlareletKit = { getReading: () => lastPayload, getEvents: () => events.slice(), setScenario: (k) => document.querySelector(`#scen [data-k="${k}"]`)?.click() };
+
+/* ---------- Componentes, energía, gateway ---------- */
+function partItem(id) { const p = PARTS[id]; return `<li><button data-id="${id}"><span class="n ${p.tag === 'new' ? 'new' : ''}">${p.n}</span><span class="nm">${p.name}<span class="tag ${p.tag}">${{ keep: 'mantener', repl: 'reemplazo', new: 'nuevo' }[p.tag]}</span></span><span class="fn">${p.fn}</span></button></li>`; }
+$('#partsUp').innerHTML = Object.keys(PARTS).filter(k => PARTS[k].zone === 'up').map(partItem).join('');
+$('#partsDown').innerHTML = Object.keys(PARTS).filter(k => PARTS[k].zone === 'down').map(partItem).join('');
+document.querySelectorAll('.parts button').forEach(b => b.addEventListener('click', () => select(b.dataset.id)));
+$('#dropped').innerHTML = DROPPED.map(([n, r]) => `<li><b>${n}</b><span>${r}</span></li>`).join('');
+const totalmAh = POWER.reduce((s, r) => s + r[3], 0);
+$('#power').innerHTML = `<tr><th>Modo</th><th>Corriente</th><th>Tiempo/día</th><th style="text-align:right">mAh/día</th></tr>` + POWER.map(r => `<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td class="num">${r[2]}</td><td class="num">${fmt(r[3], 1)}</td></tr>`).join('') + `<tr><td><b>Total</b></td><td></td><td></td><td class="num"><b>${fmt(totalmAh, 0)}</b></td></tr>`;
+$('#powerNote').textContent = `Con 3000 mAh: ≈ ${Math.round(3000 * 0.8 / totalmAh)} días sin sol (80 % de la batería). El panel de 3 W entrega ≈ 2600 mAh en un día con 4 h de sol equivalente. Cifras de hoja de datos, por confirmar en mesa.`;
+$('#gw').innerHTML = GATEWAY.map(([t, n, f]) => `<li><button tabindex="-1" style="cursor:default"><span class="n ${t === 'new' ? 'new' : ''}">G</span><span class="nm">${n}<span class="tag ${t}">${{ keep: 'mantener', repl: 'ajuste', new: 'nuevo' }[t]}</span></span><span class="fn">${f}</span></button></li>`).join('');
+
+/* ---------- Pestañas y rol ---------- */
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('.pane').forEach(p => { p.hidden = p.id !== 'pane-' + b.dataset.tab; });
+}));
+function setRole(r) {
+  role = r;
+  $('#roleUser').setAttribute('aria-pressed', r === 'user'); $('#roleEm').setAttribute('aria-pressed', r === 'em');
+  $('#tiles').hidden = r === 'em'; $('#privateNote').hidden = r !== 'em';
+  for (const id of ['#secRisk', '#secThermal', '#secSrc', '#secThr']) $(id).hidden = r === 'em';
+  renderLog(); render();
+}
+$('#roleUser').addEventListener('click', () => setRole('user'));
+$('#roleEm').addEventListener('click', () => setRole('em'));
+
+/* ---------- Bucle ---------- */
+if (stage.clientWidth < 600) $('#tgLabels').click();
+select('thermal');
+R.c = [false, false, false]; R.rise = 0;
+setInterval(step, 1000); step();
+const clock = new THREE.Clock();
+const tmp = new THREE.Vector3();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  controls.update();
+  anemoG.rotation.y -= dt * R.ws * 2.2;
+  const fi = Math.max(R.heat, SCEN[scen].fire ? R.heat : 0);
+  fireG.visible = fi > 0.08;
+  if (fireG.visible) {
+    fireG.scale.setScalar(0.4 + fi * 1.2);
+    flames.forEach(f => { const s = 0.75 + 0.35 * Math.sin(t * 9 + f.userData.ph) * (reduced ? 0.2 : 1); f.scale.set(1, s, 1); f.position.y = 0.08 * s; });
+    fireLight.intensity = (2 + Math.sin(t * 13) * (reduced ? 0 : .6)) * fi * 3;
+  }
+  const smokeLevel = clamp((R.pm - 15) / 160, 0, 1);
+  smokeMat.opacity = smokeLevel * 0.32;
+  if (smokeLevel > 0.01) {
+    const pa = smokeGeo.attributes.position;
+    for (let i = 0; i < smokeN; i++) {
+      smokeLife[i] += dt * 0.12; if (smokeLife[i] > 1) smokeLife[i] -= 1;
+      const l = smokeLife[i], src0 = fireG.visible ? FIRE : tmp.set(-1.6, 0, -1.2);
+      const sw = Math.sin(i * 12.9) * (0.1 + l * 0.6), sz = Math.cos(i * 7.3) * (0.1 + l * 0.4);
+      pa.setXYZ(i, src0.x + sw + l * R.ws * 0.12, 0.1 + l * 2.6, src0.z + sz - l * 0.2);
+    }
+    pa.needsUpdate = true;
+  }
+  const pulse = level >= 3 && !reduced ? 1.2 + Math.sin(t * 8) * 1 : 1.6;
+  ledMesh.material.emissiveIntensity = pulse; ledLight.intensity = level >= 1 ? 0.6 : 0.2;
+  renderer.render(scene, camera); labelR.render(scene, camera);
+});
+</script>
+
+</body>
+</html>

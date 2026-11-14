@@ -23,7 +23,7 @@ const GIBS = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best";
 const OFM = "https://tiles.openfreemap.org";
 
 /** NASA GIBS imagery (free, no key) + OpenFreeMap borders and labels. */
-function imageryStyle(kind: "bluemarble" | "blackmarble"): StyleSpecification {
+export function imageryStyle(kind: "bluemarble" | "blackmarble"): StyleSpecification {
   const tiles = kind === "bluemarble"
     ? `${GIBS}/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg`
     : `${GIBS}/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png`;

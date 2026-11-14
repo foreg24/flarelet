@@ -1,5 +1,6 @@
 """DuckDB storage for normalized FIRMS detections."""
 import os
+import threading
 from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
@@ -36,20 +37,30 @@ def db_path(dataset: str) -> Path:
     return DATASETS[dataset]
 
 
+_shared: dict[str, duckdb.DuckDBPyConnection] = {}
+_shared_lock = threading.Lock()
+
+
 @contextmanager
 def connect(dataset: str, read_only: bool = True):
-    """Short-lived connection. Always opened read-write: DuckDB refuses to open the
-    same file with two different configurations inside one process, and the API
-    both reads and ingests. `read_only` only controls whether a missing file is an error."""
+    """A cursor on one long-lived connection per dataset (thread-safe, and the file is
+    opened once per process instead of per request). Always read-write: the API both
+    reads and ingests. `read_only` only controls whether a missing file is an error.
+    Other processes cannot write the file while this one holds it: stop the API first."""
     path = db_path(dataset)
     if read_only and not path.exists():
         raise FileNotFoundError(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    con = duckdb.connect(str(path))
-    if MEMORY_LIMIT:  # small free hosts (512 MB) need DuckDB to spill instead of crashing
-        con.execute(f"SET memory_limit = '{MEMORY_LIMIT}'; SET threads = 1")
+    with _shared_lock:
+        base = _shared.get(str(path))
+        if base is None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            base = duckdb.connect(str(path))
+            if MEMORY_LIMIT:  # small free hosts (512 MB) need DuckDB to spill instead of crashing
+                base.execute(f"SET memory_limit = '{MEMORY_LIMIT}'; SET threads = 1")
+            base.execute(SCHEMA)
+            _shared[str(path)] = base
+    con = base.cursor()
     try:
-        con.execute(SCHEMA)
         yield con
     finally:
         con.close()

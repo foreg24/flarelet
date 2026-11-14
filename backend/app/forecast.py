@@ -284,9 +284,14 @@ def for_bbox(bbox) -> dict:
             "p_above": round(float((d["p_above"] * w).sum() / w.sum()), 3),
         })
     tiles = sel.pivot_table(index=["lon", "lat"], columns="h", values="p_above").reset_index()
+    # Next month's expected and normal activity per tile, for ranking the tiles that matter most.
+    nxt = sel[sel["h"] == min(HORIZONS)].set_index(["lon", "lat"])[["expected", "normal_value"]]
+    tiles = tiles.join(nxt, on=["lon", "lat"])
     return {
         "issued": metrics["issued"], "tile_deg": metrics["tile_deg"], "tiles_in_aoi": len(tiles),
         "horizons": horizons,
-        "tiles": [[r[0], r[1], *[round(float(v), 3) for v in r[2:]]] for r in tiles.itertuples(index=False)],
+        # [lon, lat, p_above h1..h3, expected h1, normal h1]
+        "tiles": [[r[0], r[1], *[round(float(v), 3) for v in r[2:2 + len(HORIZONS)]],
+                   round(float(r[-2]), 1), round(float(r[-1]), 1)] for r in tiles.itertuples(index=False)],
         "skill": metrics["by_horizon"],
     }
