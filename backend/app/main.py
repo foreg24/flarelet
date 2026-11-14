@@ -1,4 +1,5 @@
 import io
+import threading
 from datetime import date, timedelta
 from typing import Annotated, Literal
 
@@ -11,7 +12,15 @@ from . import forecast, service, store
 from .config import CORS_ORIGINS, DATASETS, FIRMS_MAP_KEY
 from .firms import NRT_SOURCES, FirmsClient, download_nrt_files
 
-app = FastAPI(title="Fire Calendar API", version="0.1.0")
+app = FastAPI(title="Flarelet API", version="0.1.0")
+
+
+@app.on_event("startup")
+def _fetch_data():
+    # Hosted deployments download the data after the port is open (hosts kill slow starts).
+    from scripts.fetch_data import fetch
+    threading.Thread(target=fetch, daemon=True).start()
+
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 
 Dataset = Literal["real", "demo"]
