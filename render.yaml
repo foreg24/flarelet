@@ -1,0 +1,18 @@
+# Render Blueprint: the API as a free Docker web service.
+# The database is downloaded from the Hugging Face dataset in DATA_REPO on start-up.
+services:
+  - type: web
+    name: flarelet-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/status
+    autoDeploy: true
+    envVars:
+      - key: DATA_REPO
+        value: yisuu24/flarelet-data
+      - key: CORS_ORIGINS
+        value: https://flarelet.vercel.app
+      - key: DUCKDB_MEMORY_LIMIT
+        value: 300MB

@@ -4,7 +4,6 @@ Used by the Docker image: set DATA_REPO (e.g. foreg24/flarelet-data). Files alre
 present are kept, so a local run without DATA_REPO is a no-op.
 """
 import os
-import shutil
 
 from app.config import DATA_DIR
 
@@ -19,6 +18,4 @@ if __name__ == "__main__":
 
     for f in missing:
         print(f"downloading {f} from {repo}", flush=True)
-        src = hf_hub_download(repo_id=repo, repo_type="dataset", filename=f)
-        (DATA_DIR / f).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(src, DATA_DIR / f)
+        hf_hub_download(repo_id=repo, repo_type="dataset", filename=f, local_dir=DATA_DIR)

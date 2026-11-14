@@ -1,4 +1,4 @@
-# Backend image for Hugging Face Spaces (Docker SDK, free CPU tier) or any container host.
+# Backend image for Render (free web service), Hugging Face Spaces or any container host.
 # The database is not baked in: on start-up scripts.fetch_data downloads it from the
 # Hugging Face dataset named in DATA_REPO (see deploy/README.md).
 FROM python:3.12-slim
@@ -13,4 +13,4 @@ COPY --chown=user app ./app
 COPY --chown=user scripts ./scripts
 RUN mkdir -p data
 EXPOSE 7860
-CMD ["sh", "-c", "python -m scripts.fetch_data && uvicorn app.main:app --host 0.0.0.0 --port 7860"]
+CMD ["sh", "-c", "python -m scripts.fetch_data && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-7860}"]

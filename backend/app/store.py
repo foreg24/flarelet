@@ -1,4 +1,5 @@
 """DuckDB storage for normalized FIRMS detections."""
+import os
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -6,6 +7,8 @@ import duckdb
 import pandas as pd
 
 from .config import DATASETS
+
+MEMORY_LIMIT = os.getenv("DUCKDB_MEMORY_LIMIT", "").strip()
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS detections (
@@ -42,6 +45,8 @@ def connect(dataset: str, read_only: bool = True):
         raise FileNotFoundError(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(path))
+    if MEMORY_LIMIT:  # small free hosts (512 MB) need DuckDB to spill instead of crashing
+        con.execute(f"SET memory_limit = '{MEMORY_LIMIT}'; SET threads = 2")
     try:
         con.execute(SCHEMA)
         yield con
