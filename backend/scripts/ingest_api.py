@@ -9,6 +9,8 @@ key), so multi-year history is faster through the archive download + ingest_csv.
 import argparse
 from datetime import date
 
+import pandas as pd
+
 from app import firms, store
 from app.config import FIRMS_MAP_KEY
 
@@ -22,8 +24,11 @@ if __name__ == "__main__":
 
     client = firms.FirmsClient(FIRMS_MAP_KEY)
     for source in args.sources:
-        n = 0
+        # One write per source: every write reopens the (large) database, so per-request writes are slow.
+        batch, fetched = [], 0
         for day, chunk in client.fetch_range(source, tuple(args.bbox), args.start, args.end):
-            n += store.insert("real", chunk)
-            print(f"\r{source} {day} +{n:,}", end="", flush=True)
-        print()
+            batch.append(chunk)
+            fetched += len(chunk)
+            print(f"\r{source} {day} {fetched:,} downloaded", end="", flush=True)
+        n = store.insert("real", pd.concat(batch, ignore_index=True)) if batch else 0
+        print(f", {n:,} new")
