@@ -7,7 +7,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
-from . import service, store
+from . import forecast, service, store
 from .config import CORS_ORIGINS, DATASETS, FIRMS_MAP_KEY
 from .firms import NRT_SOURCES, FirmsClient, download_nrt_files
 
@@ -78,6 +78,16 @@ def calendar_csv(
     buf.seek(0)
     return StreamingResponse(buf, media_type="text/csv; charset=utf-8",
                              headers={"Content-Disposition": f"attachment; filename=fire_calendar_{kind}.csv"})
+
+
+@app.get("/api/forecast")
+def forecast_aoi(west: Lon, south: Lat, east: Lon, north: Lat):
+    """Model forecast for the next 1-3 months: expected activity vs. normal, the
+    probability of an above-normal month, a per-tile map layer and held-out skill."""
+    try:
+        return forecast.for_bbox(_bbox(west, south, east, north))
+    except FileNotFoundError:
+        raise HTTPException(404, "no forecast yet (run scripts.train_forecast)")
 
 
 @app.get("/api/hotspots")
