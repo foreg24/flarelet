@@ -299,10 +299,10 @@ export function MethodCard({ res }: { res: CalendarResponse | null }) {
   return (
     <section className="card method">
       <div className="card-head"><div className="card-title"><span className="card-icon"><Globe size={18} /></span>
-        <div><h2>About FireCal</h2><p>NASA Space Apps Challenge 2026 · Burning activity calendar from active fire hotspots</p></div></div></div>
+        <div><h2>About Flareonix</h2><p>NASA Space Apps Challenge 2026 · Burning activity calendar from active fire hotspots</p></div></div></div>
       <p>
         Satellites have tracked active fires for more than two decades, but MODIS (2000–, ~1 km pixels) and VIIRS (2012–, 375 m)
-        cannot be compared directly. FireCal harmonizes both records into one consistent calendar so responders, scientists and
+        cannot be compared directly. Flareonix harmonizes both records into one consistent calendar so responders, scientists and
         land managers can see when burning usually happens, what is unusual, and which periods are critical.
       </p>
       <h3>Method</h3>

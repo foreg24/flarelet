@@ -1,4 +1,4 @@
-# FireCal — Harmonized Burning-Activity Calendar
+# Flareonix — Harmonized Burning-Activity Calendar
 
 NASA Space Apps Challenge 2026. A web app that turns two decades of satellite
 active-fire hotspots (NASA FIRMS: MODIS 2000– and VIIRS 2012–) into one
@@ -11,7 +11,7 @@ are out of the ordinary.
 MODIS (~1 km pixels) and VIIRS (375 m) detect fires differently: VIIRS sees
 smaller fires and splits a large fire into several pixels, and the number of
 satellites has changed over time (Aqua 2002, NOAA-20 2018, NOAA-21 2024). Summed
-naively, counts jump when a new sensor arrives, even if the actual burning did not change. FireCal removes
+naively, counts jump when a new sensor arrives, even if the actual burning did not change. Flareonix removes
 those artifacts:
 
 1. **Filter.** Keep nominal/high-confidence vegetation fires. Drop volcanoes,
