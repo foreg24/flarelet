@@ -116,3 +116,21 @@ export interface Hotspots {
   returned: number;
   points: [lon: number, lat: number, date: string, family: "MODIS" | "VIIRS", frp: number | null][];
 }
+
+export interface ForecastHorizon {
+  h: number;
+  month: string;          // YYYY-MM
+  expected: number;       // harmonized cell-days predicted for the area
+  normal: number;         // typical level for that calendar month
+  ratio: number | null;   // expected / normal
+  p_above: number;        // probability the month is above normal
+}
+
+export interface ForecastResponse {
+  issued: string;
+  tile_deg: number;
+  tiles_in_aoi: number;
+  horizons: ForecastHorizon[];
+  tiles: [lon: number, lat: number, ...pAbove: number[]][];
+  skill: Record<string, { skill_vs_climatology: number; brier_skill: number }>;
+}

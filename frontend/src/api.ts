@@ -1,4 +1,4 @@
-import type { BBox, CalendarResponse, Confidence, Dataset, Hotspots, Reference, Status } from "./types";
+import type { BBox, CalendarResponse, Confidence, Dataset, ForecastResponse, Hotspots, Reference, Status } from "./types";
 
 const BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
 
@@ -39,6 +39,7 @@ export const api = {
   calendar: (p: CalendarParams, signal?: AbortSignal) => get<CalendarResponse>("/api/calendar", calendarQuery(p), signal),
   hotspots: (dataset: Dataset, bbox: BBox, start: string, end: string, minConf: Confidence, limit = 6000, signal?: AbortSignal) =>
     get<Hotspots>("/api/hotspots", { ...bboxParams(bbox), dataset, start, end, min_conf: minConf, limit: String(limit) }, signal),
+  forecast: (bbox: BBox, signal?: AbortSignal) => get<ForecastResponse>("/api/forecast", bboxParams(bbox), signal),
   csvUrl: (p: CalendarParams, kind: "daily" | "monthly") =>
     `${BASE}/api/calendar.csv?${new URLSearchParams({ ...calendarQuery(p), kind })}`,
   ingestRecent: async (bbox: BBox, days = 7) => {

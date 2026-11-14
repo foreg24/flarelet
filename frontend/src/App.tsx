@@ -2,14 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, type CalendarParams } from "./api";
 import { dailyPoints, smooth } from "./charts/options";
 import {
-  CalendarCard, HarmonizationCard, InsightsCard, MethodCard, PromoCard, SeasonTimingCard, SeasonalCard, SummaryCard,
+  CalendarCard, ForecastCard, HarmonizationCard, InsightsCard, MethodCard, SeasonTimingCard, SeasonalCard, SummaryCard,
 } from "./components/Cards";
 import { MapPanel } from "./components/MapPanel";
 import { Header, PRESETS, Sidebar, type Filters, type View } from "./components/Shell";
 import { MONTHS } from "./format";
 import { buildInsights, periodRange, periodVsBaseline } from "./insights";
 import { useTheme } from "./theme";
-import type { BBox, CalendarResponse, Hotspots, Status } from "./types";
+import type { BBox, CalendarResponse, ForecastResponse, Hotspots, Status } from "./types";
 
 const today = new Date();
 const DEFAULTS: Filters = {
@@ -33,6 +33,7 @@ export default function App() {
   const [drawing, setDrawing] = useState(false);
   const [focus, setFocus] = useState<{ key: number; bbox?: BBox; center?: [number, number] }>({ key: 0 });
   const [fetching, setFetching] = useState(false);
+  const [forecast, setForecast] = useState<ForecastResponse | null>(null);
 
   useEffect(() => {
     api.status().then((s) => {
@@ -89,6 +90,15 @@ export default function App() {
     api.hotspots(applied.dataset, applied.bbox, start, end, applied.minConf, 4000, ctrl.signal).then(setAoiHotspots).catch(() => {});
     return () => ctrl.abort();
   }, [status, applied.dataset, applied.bbox, applied.minConf, start, end]);
+
+  // Model forecast (real data only).
+  useEffect(() => {
+    setForecast(null);
+    if (!status || applied.dataset !== "real") return;
+    const ctrl = new AbortController();
+    api.forecast(applied.bbox, ctrl.signal).then(setForecast).catch(() => {});
+    return () => ctrl.abort();
+  }, [status, applied.dataset, applied.bbox]);
 
   const points = useMemo(() => (res ? dailyPoints(res) : []), [res]);
   const smoothed = useMemo(() => smooth(points), [points]);
@@ -172,7 +182,7 @@ export default function App() {
                     dailyMax={dailyMax} theme={theme} onMonthClick={showMonth} />
                   <SeasonalCard className="area-season" res={res} points={points} smoothed={smoothed} year={applied.year} theme={theme} />
                   <HarmonizationCard className="area-harm" res={res} year={applied.year} theme={theme} />
-                  <PromoCard className="area-promo" />
+                  <ForecastCard className="area-promo" forecast={forecast} />
                 </>
               )}
             </div>

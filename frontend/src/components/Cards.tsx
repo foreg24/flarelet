@@ -10,7 +10,7 @@ import {
 import { CATEGORY, MONTHS, compact, fmt, longDate, pct } from "../format";
 import { bboxAreaKm2, type Insight } from "../insights";
 import type { Theme } from "../theme";
-import type { BBox, CalendarResponse, Hotspots } from "../types";
+import type { BBox, CalendarResponse, ForecastResponse, Hotspots } from "../types";
 import { ChartCard, DataTable, Segmented } from "./ChartCard";
 import { EChart } from "./EChart";
 
@@ -160,6 +160,54 @@ export function PromoCard({ className }: { className?: string }) {
         <p>Harmonized data for a safer planet.</p>
         <div className="bar" />
       </div>
+    </section>
+  );
+}
+
+// ---------- Forecast ----------
+
+function chance(p: number) {
+  if (p >= 0.65) return { label: "Likely above normal", color: "var(--status-serious)" };
+  if (p <= 0.35) return { label: "Likely below normal", color: "var(--status-good)" };
+  return { label: "Near normal", color: "var(--muted)" };
+}
+
+export function ForecastCard({ forecast, className }: { forecast: ForecastResponse | null; className?: string }) {
+  const skill = forecast?.skill["1"];
+  return (
+    <section className={`card ${className ?? ""}`}>
+      <div className="panel-head">
+        <h2><ChartSpline size={18} color="var(--accent-2)" /> Next 3 months</h2>
+        {forecast && <span className="year-pill">AI forecast</span>}
+      </div>
+      {!forecast || forecast.horizons.length === 0 ? (
+        <p className="hint">No forecast for this area yet. It covers regions with a long real FIRMS history.</p>
+      ) : (
+        <div className="insights">
+          {forecast.horizons.map((h) => {
+            const c = chance(h.p_above);
+            const [y, m] = h.month.split("-").map(Number);
+            return (
+              <div key={h.h} className="insight">
+                <span className="ico" style={{ color: c.color }}><Flame size={17} /></span>
+                <div>
+                  <b>{MONTHS[m - 1]} {y}: {c.label}</b>
+                  <span>
+                    {Math.round(h.p_above * 100)}% chance of above-normal burning
+                    {h.ratio != null && ` · expected ${h.ratio >= 1 ? "+" : ""}${Math.round((h.ratio - 1) * 100)}% vs. typical`}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+          {skill && (
+            <p className="hint">
+              Model trained on harmonized MODIS + VIIRS history; on unseen years it is{" "}
+              {Math.round(skill.skill_vs_climatology * 100)}% more accurate than the seasonal average.
+            </p>
+          )}
+        </div>
+      )}
     </section>
   );
 }
