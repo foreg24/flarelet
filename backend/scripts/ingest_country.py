@@ -10,6 +10,7 @@ satellite per family per day and S-NPP covers the whole VIIRS record.
 Stop the API server first (DuckDB allows one writer).
 """
 import argparse
+import time
 from datetime import date
 from pathlib import Path
 
@@ -24,7 +25,18 @@ SENSORS = {"modis": 2000, "viirs-snpp": 2012}  # folder name -> first year avail
 RAW_DIR = DATA_DIR / "raw"
 
 
-def download(http: httpx.Client, sensor: str, year: int, country: str) -> Path | None:
+def download(http: httpx.Client, sensor: str, year: int, country: str, tries: int = 4) -> Path | None:
+    for attempt in range(1, tries + 1):
+        try:
+            return _download(http, sensor, year, country)
+        except httpx.TransportError as exc:  # NASA sometimes drops long downloads
+            if attempt == tries:
+                raise
+            print(f"{country} {sensor} {year}: {exc}; retrying ({attempt}/{tries - 1})", flush=True)
+            time.sleep(10 * attempt)
+
+
+def _download(http: httpx.Client, sensor: str, year: int, country: str) -> Path | None:
     name = f"{sensor}_{year}_{country}.csv"
     path = RAW_DIR / name
     if path.exists():
