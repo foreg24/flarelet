@@ -3,6 +3,8 @@ import {
   BatteryWarning, Bell, CircleCheck, Cpu, Droplets, Gauge, QrCode, Radio, RefreshCw, ShieldAlert, ShieldCheck, Thermometer, WifiOff, Wind,
 } from "lucide-react";
 import { EChart, type Option } from "../components/EChart";
+import { useConfirm } from "../components/Feedback";
+import { KitModal } from "../components/KitModal";
 import { MapView } from "../components/MapView";
 import { longDate } from "../format";
 import { aoiFromBBox, boxAround } from "../geo";
@@ -38,7 +40,7 @@ function activityOption(dates: string[], counts: number[], dark: boolean): Optio
   };
 }
 
-function Onboarding() {
+function Onboarding({ onView }: { onView: () => void }) {
   const { session } = useApp();
   return (
     <div className="g12">
@@ -60,8 +62,11 @@ function Onboarding() {
           <a className="btn lg ghost" href={href("about")}>How it works</a>
         </div>
       </section>
-      <section className="card flush c5" style={{ minHeight: 320 }}>
-        <iframe className="fx-iframe" src={`${import.meta.env.BASE_URL}kit/flarelet-kit-3d.html`} title="Flarelet kit 3D preview" loading="lazy" style={{ minHeight: 320 }} />
+      <section className="card c5" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, minHeight: 320, textAlign: "center" }}>
+        <img src="/brand/app_icon_oscuro.svg" alt="" width={88} height={88} />
+        <b style={{ fontSize: 16 }}>Flarelet Kit</b>
+        <p className="muted" style={{ fontSize: 13, maxWidth: 320 }}>Solar field node with thermal, smoke, air, wind and soil sensors.</p>
+        <button className="btn" onClick={onView}>View the kit in 3D</button>
       </section>
     </div>
   );
@@ -76,9 +81,12 @@ export default function KitPage() {
   const fc = useForecast(kit ? boxAround(kit.lon, kit.lat, 40) : null);
   const [span, setSpan] = useState(30);
   const [saving, setSaving] = useState(false);
+  const [viewKit, setViewKit] = useState(false);
+  const confirm = useConfirm();
 
   const { dates, counts } = useMemo(() => (kit ? dailyCounts(hs.data, kit, coverage.last, 30) : { dates: [], counts: [] }), [hs.data, kit, coverage.last]);
-  if (!kit) return <Shell route="kit" title="My Kit"><Onboarding /></Shell>;
+  const modal = viewKit && <KitModal onClose={() => setViewKit(false)} />;
+  if (!kit) return <Shell route="kit" title="My Kit"><Onboarding onView={() => setViewKit(true)} />{modal}</Shell>;
 
   const last24 = counts[counts.length - 1] ?? 0;
   const last7 = counts.slice(-7).reduce((a, b) => a + b, 0);
@@ -95,9 +103,10 @@ export default function KitPage() {
     <Shell route="kit" title="My Kit" actions={<><span className="btn mono" style={{ cursor: "default" }}><Cpu /> {kit.id}</span>{seg}</>}>
       <div className="g12">
         <section className="card c4 row" style={{ flexWrap: "nowrap", gap: 16, alignItems: "center" }}>
-          <div style={{ width: 84, height: 84, borderRadius: 14, background: "var(--surface-3)", display: "grid", placeItems: "center", flexShrink: 0 }}>
+          <button onClick={() => setViewKit(true)} title="View the kit in 3D" aria-label="View the kit in 3D"
+            style={{ width: 84, height: 84, borderRadius: 14, background: "var(--surface-3)", display: "grid", placeItems: "center", flexShrink: 0, border: "1px solid var(--line-2)", cursor: "pointer" }}>
             <img src="/brand/isotipo_naranja.svg" alt="" width={40} height={40} />
-          </div>
+          </button>
           <div style={{ minWidth: 0 }}>
             <div className="mono" style={{ fontSize: 18, fontWeight: 500 }}>{kit.id}</div>
             <div style={{ fontSize: 13 }}>{kit.nickname}</div>
@@ -179,10 +188,12 @@ export default function KitPage() {
           </tbody></table>
           <div className="row" style={{ marginTop: 14 }}>
             <a className="btn sm" href={href("kit-register")}>Replace kit</a>
-            <button className="btn sm danger" onClick={() => { if (confirm("Unlink this kit from your account?")) setKit(null); }}>Unlink</button>
+            <button className="btn sm" onClick={() => setViewKit(true)}>View kit</button>
+            <button className="btn sm danger" onClick={async () => { if (await confirm({ title: "Unlink this kit?", body: `${kit.nickname} (${kit.id}) will be removed from your account. You can pair it again later.`, action: "Unlink", danger: true })) setKit(null); }}>Unlink</button>
           </div>
         </section>
       </div>
+      {modal}
     </Shell>
   );
 }

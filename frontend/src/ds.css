@@ -385,3 +385,12 @@
 .map-ov.lm { left: 12px; top: 50%; transform: translateY(-50%); }
 .map-source { right: 12px !important; bottom: 26px !important; font-size: 10.5px; padding: 3px 8px; border-radius: 6px; color: var(--text-2); background: color-mix(in srgb, var(--surface-solid) 80%, transparent); border: 1px solid var(--line-2); font-family: var(--mono); }
 .map-ov.legend-br { right: 12px; bottom: 52px; }
+
+/* ---------- preferences ---------- */
+.ds[data-text="s"] { font-size: 13px; }
+.ds[data-text="l"] { font-size: 16px; }
+.ds[data-text="l"] .btn, .ds[data-text="l"] .seg button, .ds[data-text="l"] .ds-nav a { font-size: 15px; }
+.ds[data-contrast="high"] { --text-2: #D4D4D8; --text-3: #A1A1AA; --line: #3A3A40; --line-2: #52525B; }
+.ds[data-theme="light"][data-contrast="high"] { --text-2: #2A2A30; --text-3: #4A4A52; --line: #B8B6B0; --line-2: #8E8C86; }
+.ds[data-motion="reduce"] *, .ds[data-motion="reduce"] *::before, .ds[data-motion="reduce"] *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+@media (max-width: 900px) { .kit-modal { grid-template-columns: minmax(0, 1fr) !important; max-height: calc(100vh - 24px); overflow: auto !important; } .kit-modal iframe { min-height: 300px !important; } }

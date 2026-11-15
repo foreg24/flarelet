@@ -1007,5 +1007,22 @@ renderer.setAnimationLoop(() => {
 });
 </script>
 
+<!-- Flarelet web app: "?model" shows only the 3D model (no panels, labels or readings). -->
+<style>
+body.model-only{background:transparent}
+body.model-only header,body.model-only .side,body.model-only .hud{display:none!important}
+body.model-only .main{grid-template-columns:1fr!important;height:100vh}
+body.model-only .stage{height:100vh!important;min-height:100vh!important}
+body.model-only .app{height:100%}
+</style>
+<script>
+(function(){
+  if(!new URLSearchParams(location.search).has('model'))return;
+  document.body.classList.add('model-only');
+  var off=function(id){var b=document.getElementById(id);if(b&&b.getAttribute('aria-pressed')==='true')b.click();};
+  var on=function(id){var b=document.getElementById(id);if(b&&b.getAttribute('aria-pressed')!=='true')b.click();};
+  window.addEventListener('load',function(){setTimeout(function(){off('tgLabels');off('tgFov');off('tgSoil');on('tgRot');window.dispatchEvent(new Event('resize'));},300);});
+})();
+</script>
 </body>
 </html>

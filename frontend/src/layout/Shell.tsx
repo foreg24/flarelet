@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import {
-  Bell, CalendarDays, ChartColumn, ChevronsLeft, ChevronsRight, FileText, Flame, Home, LayoutDashboard, LogIn, LogOut,
+  Accessibility, Bell, CalendarDays, ChartColumn, ChevronsLeft, ChevronsRight, ChevronsUpDown, Settings, FileText, Flame, Home, LayoutDashboard, LogIn, LogOut,
   Map as MapIcon, Menu, Moon, ShieldCheck, Siren, Sun, TrendingUp, TriangleAlert, User, Layers, X, Info,
 } from "lucide-react";
 import { resendVerification } from "../account";
@@ -24,7 +24,7 @@ const NAV: Record<Role, { title?: string; items: NavItem[] }[]> = {
     { title: "Personal", items: [
       { route: "kit", label: "My Kit", icon: Layers },
       { route: "alerts", label: "Alerts", icon: Bell },
-      { route: "account", label: "Account", icon: User },
+      { route: "settings", label: "Settings", icon: Settings },
     ] },
   ],
   emergency: [
@@ -84,11 +84,12 @@ function Notifications({ onClose, n: { notes, isRead, markRead } }: { onClose: (
 }
 
 export function Shell({ route, title, actions, children }: { route: Route; title: string; actions?: ReactNode; children: ReactNode }) {
-  const { session, setSession, statusError, theme, setTheme, collapsed, setCollapsed } = useApp();
+  const { session, setSession, statusError, theme, setTheme, prefs, collapsed, setCollapsed } = useApp();
   const role: Role = session?.role ?? "guest";
   const [drawer, setDrawer] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
   const [sent, setSent] = useState(false);
+  const [userMenu, setUserMenu] = useState(false);
   const notifications = useNotifications();
   const { unread } = notifications;
   const signedIn = !!session?.uid;
@@ -127,23 +128,46 @@ export function Shell({ route, title, actions, children }: { route: Route; title
           </button>
         </div>
         {nav}
-        <div className="ds-side-foot">
+        <div className="ds-side-foot" style={{ position: "relative" }}>
           <nav className="ds-nav">
             <a href={href("about")} className={route === "about" ? "active" : ""} title={collapsed ? "About" : undefined}><Info /><span>About</span></a>
-            <button onClick={() => setTheme(theme === "dark" ? "light" : "dark")} title={collapsed ? "Theme" : undefined}>
-              {theme === "dark" ? <Sun /> : <Moon />}<span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
-            </button>
           </nav>
-          <div className="ds-user">
-            <span className="ds-avatar">{initials}</span>
-            <div className="ds-user-meta"><b>{session?.name ?? "Guest"}</b><span>{ROLE_LABEL[role]}</span></div>
-            <span className="spacer" />
-            {signedIn ? (
-              <button className="btn icon ghost hide-c" onClick={() => { setSession(null); go("landing"); }} aria-label="Sign out" title="Sign out"><LogOut /></button>
-            ) : (
-              <a className="btn sm primary hide-c" href={href("landing")} onClick={() => setSession(null)}><LogIn /> Sign in</a>
-            )}
+          <div className="faint hide-c" style={{ fontSize: 11, padding: "0 10px", display: collapsed ? "none" : "flex", gap: 10 }}>
+            <a href={href("privacy")}>Privacy</a><a href={href("terms")}>Terms</a>
           </div>
+          <button className="ds-user" onClick={() => setUserMenu((o) => !o)} aria-haspopup="menu" aria-expanded={userMenu}
+            style={{ border: 0, background: userMenu ? "var(--surface-2)" : "none", cursor: "pointer", width: "100%", textAlign: "left" }}>
+            <span className="ds-avatar">{initials}</span>
+            <span className="ds-user-meta"><b>{session?.name ?? "Guest"}</b><span>{ROLE_LABEL[role]}{session?.admin ? " · Admin" : ""}</span></span>
+            <span className="spacer" /><ChevronsUpDown size={15} className="faint hide-c" />
+          </button>
+          {userMenu && (
+            <>
+              <div style={{ position: "fixed", inset: 0, zIndex: 39 }} onClick={() => setUserMenu(false)} />
+              <div className="popover" role="menu" style={{ left: 0, bottom: 58, width: 248 }}>
+                <div style={{ padding: "6px 10px 10px", borderBottom: "1px solid var(--line)", marginBottom: 4 }}>
+                  <b style={{ display: "block" }}>{session?.name ?? "Guest"}</b>
+                  <span className="faint mono" style={{ fontSize: 12 }}>{session?.email ?? "Not signed in"}</span>
+                </div>
+                <a className="menu-item" role="menuitem" href={href("settings")} onClick={() => setUserMenu(false)}><User /> Profile &amp; settings</a>
+                <button className="menu-item" role="menuitem" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+                  {theme === "dark" ? <Sun /> : <Moon />} {theme === "dark" ? "Light mode" : "Dark mode"}<small>{prefs.themeMode === "system" ? "system" : ""}</small>
+                </button>
+                <a className="menu-item" role="menuitem" href={href("settings")} onClick={() => setUserMenu(false)}><Accessibility /> Accessibility</a>
+                {signedIn && role !== "emergency" && <a className="menu-item" role="menuitem" href={href("ops-access")} onClick={() => setUserMenu(false)}><Siren /> Emergency organisation</a>}
+                {session?.admin && <a className="menu-item" role="menuitem" href={href("admin")} onClick={() => setUserMenu(false)}><ShieldCheck /> Admin</a>}
+                <div style={{ height: 1, background: "var(--line)", margin: "4px 0" }} />
+                {signedIn ? (
+                  <button className="menu-item" role="menuitem" onClick={() => { setUserMenu(false); setSession(null); go("landing"); }}><LogOut /> Sign out</button>
+                ) : (
+                  <>
+                    <button className="menu-item" role="menuitem" onClick={() => { setUserMenu(false); go("signin", route); }}><LogIn /> Sign in</button>
+                    <button className="menu-item" role="menuitem" onClick={() => { setUserMenu(false); go("signup", route); }}><User /> Create account</button>
+                  </>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </aside>
       {mobileNav && <div className="scrim" style={{ zIndex: 61 }} onClick={() => setMobileNav(false)} />}

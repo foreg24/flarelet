@@ -9,7 +9,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { Crosshair, Hexagon, Layers, LocateFixed, Minus, PenLine, Plus, Square, Trash2 } from "lucide-react";
 import { imageryStyle } from "./MapPanel";
 import { aoiFromBBox, aoiFromRing, inRing, type Aoi, type Ring } from "../geo";
-import { useApp } from "../state";
+import { fireColors, useApp } from "../state";
 import type { BBox, Hotspots } from "../types";
 
 /** Forecast cell: [lon, lat, p_above h1, h2, h3, expected h1, normal h1]. */
@@ -73,8 +73,9 @@ export function MapView(p: Props) {
   const [tool, setTool] = useState<Tool>(null);
   const [draft, setDraft] = useState<Ring>([]);
   const [aoiVisible, setAoiVisible] = useState(true);
-  const latest = useRef({ p, aoi, setAoi });
-  latest.current = { p, aoi, setAoi };
+  const safe = app.prefs.colorSafe;
+  const latest = useRef({ p, aoi, setAoi, safe });
+  latest.current = { p, aoi, setAoi, safe };
 
   const shown = useMemo(() => {
     const pts = p.hotspots?.points ?? [];
@@ -139,13 +140,17 @@ export function MapView(p: Props) {
     layer({ id: "draft-line", type: "line", source: "draft", paint: { "line-color": "#FFFFFF", "line-width": 1.5, "line-dasharray": [1, 1.5] } });
     layer({ id: "fires", type: "circle", source: "fires", paint: {
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 2, 1.2, 6, 2.2, 10, 3.6, 13, 5],
-      "circle-color": ["step", ["get", "frp"], "#FFC53D", 10, "#FF8B3E", 50, "#E5484D"],
+      "circle-color": ["step", ["get", "frp"], ...fireColors(latest.current.safe).flatMap((c, i) => (i ? [i === 1 ? 10 : 50, c] : [c]))] as never,
       "circle-opacity": 0.95, "circle-stroke-color": "rgba(0,0,0,0.35)", "circle-stroke-width": 0.5 } });
     layer({ id: "handles", type: "circle", source: "handles", paint: {
       "circle-radius": 6, "circle-color": "#FFFFFF", "circle-stroke-color": "#FF6A1A", "circle-stroke-width": 2 } });
   }, [ready]);
 
   const src = (id: string) => map.current?.getSource(id) as GeoJSONSource | undefined;
+  useEffect(() => {
+    const [lo, mid, hi] = fireColors(safe);
+    if (map.current?.getLayer("fires")) map.current.setPaintProperty("fires", "circle-color", ["step", ["get", "frp"], lo, 10, mid, 50, hi]);
+  }, [safe, ready]);
 
   // ----- data -> sources -----
   useEffect(() => {
@@ -365,12 +370,13 @@ export function MapView(p: Props) {
 }
 
 export function FireLegend({ risk }: { risk?: boolean }) {
+  const [lo, mid, hi] = fireColors(useApp().prefs.colorSafe);
   return (
     <div className="mcard legend">
       <span className="label" style={{ marginBottom: 2 }}>Fire intensity (FRP)</span>
-      <span><i style={{ background: "#E5484D" }} /> High · &gt;50 MW</span>
-      <span><i style={{ background: "#FF8B3E" }} /> Medium · 10–50 MW</span>
-      <span><i style={{ background: "#FFC53D" }} /> Low · &lt;10 MW</span>
+      <span><i style={{ background: hi }} /> High · &gt;50 MW</span>
+      <span><i style={{ background: mid }} /> Medium · 10–50 MW</span>
+      <span><i style={{ background: lo }} /> Low · &lt;10 MW</span>
       {risk && (
         <>
           <span className="label" style={{ margin: "6px 0 2px" }}>Forecast (not fires)</span>

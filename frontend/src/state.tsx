@@ -3,41 +3,84 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { api } from "./api";
-import { deleteKit, loadProfile, myKits, saveKit, signOut } from "./account";
+import { deleteKit, loadProfile, myKits, savePrefs, saveKit, signOut } from "./account";
 import { auth } from "./firebase";
 import { aoiFromBBox, aoiFromRing, boxAround, type Aoi } from "./geo";
 import type { BBox, CalendarResponse, ForecastResponse, Hotspots, Status } from "./types";
 
-// ---------- routing (hash based: works on any static host) ----------
+// ---------- routing (real paths; Vercel serves index.html for every app path) ----------
 
 export type Route =
-  | "landing" | "overview" | "map" | "calendar" | "forecast" | "analysis"
-  | "kit" | "kit-register" | "alerts" | "account"
+  | "landing" | "signin" | "signup" | "overview" | "map" | "calendar" | "forecast" | "analysis"
+  | "kit" | "kit-register" | "alerts" | "account" | "settings"
   | "ops" | "ops-fires" | "ops-risk" | "ops-incidents" | "ops-alerts" | "ops-reports" | "ops-access"
-  | "admin" | "about" | "explorer";
+  | "admin" | "about" | "privacy" | "terms" | "explorer" | "notfound";
 
-const ROUTES: Route[] = ["landing", "overview", "map", "calendar", "forecast", "analysis", "kit", "kit-register",
-  "alerts", "account", "ops", "ops-fires", "ops-risk", "ops-incidents", "ops-alerts", "ops-reports", "ops-access",
-  "admin", "about", "explorer"];
+const ROUTES: Route[] = ["landing", "signin", "signup", "overview", "map", "calendar", "forecast", "analysis", "kit",
+  "kit-register", "alerts", "account", "settings", "ops", "ops-fires", "ops-risk", "ops-incidents", "ops-alerts",
+  "ops-reports", "ops-access", "admin", "about", "privacy", "terms", "explorer"];
+
+export const TITLES: Partial<Record<Route, string>> = {
+  landing: "Wildfire intelligence", signin: "Sign in", signup: "Create account", overview: "Overview", map: "Map",
+  calendar: "Calendar", forecast: "Forecast", analysis: "Analysis", kit: "My Kit", "kit-register": "Pair a kit",
+  alerts: "Alerts", account: "Account", settings: "Settings", ops: "Operations", "ops-fires": "Active fires",
+  "ops-risk": "Extreme risk", "ops-incidents": "Incidents", "ops-alerts": "Operations alerts", "ops-reports": "Reports",
+  "ops-access": "Emergency services", admin: "Admin", about: "About", privacy: "Privacy", terms: "Terms",
+  explorer: "Classic dashboard", notfound: "Page not found",
+};
+
+export const path = (r: Route) => (r === "landing" ? "/" : `/${r}`);
+export const href = path;
 
 function parse(): Route {
-  const r = window.location.hash.replace(/^#\/?/, "").split("?")[0];
-  if (r === "emergency") return "ops"; // old links
-  return ROUTES.includes(r as Route) ? (r as Route) : "landing";
+  // Old links used "#/route": move them to the real path once.
+  if (window.location.hash.startsWith("#/")) {
+    const legacy = window.location.hash.slice(2).split("?")[0];
+    window.history.replaceState(null, "", legacy ? `/${legacy === "emergency" ? "ops" : legacy}` : "/");
+  }
+  const r = window.location.pathname.replace(/^\/+|\/+$/g, "");
+  if (!r) return "landing";
+  if (r === "emergency") return "ops";
+  return ROUTES.includes(r as Route) ? (r as Route) : "notfound";
 }
+
+const NAV_EVENT = "flarelet:navigate";
+
+/** Navigate inside the app; `next` is where to return after signing in. */
+export function go(r: Route, next?: Route) {
+  const url = path(r) + (next ? `?next=${next}` : "");
+  if (url !== window.location.pathname + window.location.search) window.history.pushState(null, "", url);
+  window.dispatchEvent(new Event(NAV_EVENT));
+}
+
+export const nextRoute = (): Route | null => {
+  const n = new URLSearchParams(window.location.search).get("next");
+  return n && ROUTES.includes(n as Route) ? (n as Route) : null;
+};
 
 export function useRoute(): Route {
   const [route, setRoute] = useState<Route>(parse);
   useEffect(() => {
     const on = () => { setRoute(parse()); window.scrollTo(0, 0); };
-    window.addEventListener("hashchange", on);
-    return () => window.removeEventListener("hashchange", on);
+    // Plain <a href="/map"> links stay client-side: no page reload.
+    const click = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as HTMLElement).closest("a");
+      if (!a || a.target || a.hasAttribute("download") || a.origin !== window.location.origin) return;
+      const r = a.pathname.replace(/^\/+|\/+$/g, "") || "landing";
+      if (r !== "landing" && !ROUTES.includes(r as Route)) return;
+      e.preventDefault();
+      window.history.pushState(null, "", a.pathname + a.search);
+      on();
+    };
+    window.addEventListener("popstate", on);
+    window.addEventListener(NAV_EVENT, on);
+    document.addEventListener("click", click);
+    return () => { window.removeEventListener("popstate", on); window.removeEventListener(NAV_EVENT, on); document.removeEventListener("click", click); };
   }, []);
+  useEffect(() => { document.title = `${TITLES[route] ?? "Flarelet"} · Flarelet`; }, [route]);
   return route;
 }
-
-export const go = (r: Route) => { window.location.hash = `/${r}`; };
-export const href = (r: Route) => `#/${r}`;
 
 // ---------- browser storage (never required to work) ----------
 
@@ -129,6 +172,26 @@ export interface Kit {
 export type GeoStatus = "idle" | "pending" | "granted" | "denied" | "unavailable";
 export type Theme = "dark" | "light";
 
+/** Personal preferences (kept in this browser, and in the account when signed in). */
+export interface Prefs {
+  themeMode: "dark" | "light" | "system";
+  textSize: "s" | "m" | "l";
+  reduceMotion: boolean;
+  highContrast: boolean;
+  colorSafe: boolean;          // colour-blind-safe fire palette
+  defaultRegion: string;       // region id used when no location is shared
+  notify: { forecast: boolean; kit: boolean; data: boolean };
+}
+
+export const DEFAULT_PREFS: Prefs = {
+  themeMode: "dark", textSize: "m", reduceMotion: false, highContrast: false, colorSafe: false,
+  defaultRegion: "rondonia", notify: { forecast: true, kit: true, data: true },
+};
+
+/** Fire-intensity colours (low, medium, high); the colour-safe set follows Okabe-Ito. */
+export const fireColors = (safe: boolean): [string, string, string] =>
+  safe ? ["#F0E442", "#E69F00", "#CC79A7"] : ["#FFC53D", "#FF8B3E", "#E5484D"];
+
 interface AppState {
   session: Session | null;
   setSession: (s: Session | null) => void;
@@ -153,6 +216,8 @@ interface AppState {
   setPreset: (p: Exclude<RangePreset, "custom">) => void;
   // ui
   theme: Theme;
+  prefs: Prefs;
+  setPrefs: (p: Partial<Prefs>) => void;
   setTheme: (t: Theme) => void;
   collapsed: boolean;
   setCollapsed: (c: boolean) => void;
@@ -175,6 +240,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       try {
         const p = await loadProfile(user);
         setSessionState({ role: p.role, name: p.name, email: p.email, uid: p.uid, admin: p.admin, verified: p.verified });
+        if (p.prefs) setPrefsState((cur) => { const next = { ...cur, ...p.prefs }; save("flarelet-prefs", next); return next; });
         setKitState((await myKits(p.uid))[0] ?? null);
       } catch {
         setSessionState({ role: "kit", name: user.email ?? "User", email: user.email ?? undefined, uid: user.uid });
@@ -249,7 +315,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const setPreset = useCallback((p: Exclude<RangePreset, "custom">) => setRange(presetRange(p, coverage.last)), [setRange, coverage.last]);
 
   // --- ui ---
-  const [theme, setThemeState] = useState<Theme>(() => load<Theme>("flarelet-theme-v2", "dark"));
+  const [prefs, setPrefsState] = useState<Prefs>(() => ({ ...DEFAULT_PREFS, ...load<Partial<Prefs>>("flarelet-prefs", {}),
+    ...(load<Theme | null>("flarelet-theme-v2", null) ? { themeMode: load<Theme>("flarelet-theme-v2", "dark") } : {}) }));
+  const [systemDark, setSystemDark] = useState(() => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? true);
+  useEffect(() => {
+    const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
+    const on = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq?.addEventListener("change", on);
+    return () => mq?.removeEventListener("change", on);
+  }, []);
+  const theme: Theme = prefs.themeMode === "system" ? (systemDark ? "dark" : "light") : prefs.themeMode;
+  const setPrefs = useCallback((patch: Partial<Prefs>) => {
+    setPrefsState((cur) => {
+      const next = { ...cur, ...patch };
+      save("flarelet-prefs", next);
+      save("flarelet-theme-v2", null);
+      if (auth.currentUser) savePrefs(auth.currentUser.uid, next).catch(() => { /* offline: kept locally */ });
+      return next;
+    });
+  }, []);
   const [collapsed, setCollapsedState] = useState<boolean>(() => load("flarelet-side-collapsed", false));
 
   const value = useMemo<AppState>(() => ({
@@ -269,14 +353,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     refreshSession: () => syncUser(auth.currentUser),
     status, statusError, coverage,
     aoi, setAoi,
-    resetAoi: () => setAoi(DEFAULT_AOI),
+    resetAoi: () => setAoi(regionAoi(REGIONS.find((r) => r.id === prefs.defaultRegion) ?? REGIONS[0])),
     locate: () => { save("flarelet-geo-denied", null); locate(false); },
     geo, myLocation,
     range, setRange, setPreset,
-    theme, setTheme: (t) => { setThemeState(t); save("flarelet-theme-v2", t); },
+    theme, setTheme: (t) => setPrefs({ themeMode: t }),
+    prefs, setPrefs,
     collapsed, setCollapsed: (c) => { setCollapsedState(c); save("flarelet-side-collapsed", c); },
   }), [session, kit, authReady, syncUser, status, statusError, coverage, aoi, setAoi, locate, geo, myLocation,
-    range, setRange, setPreset, theme, collapsed]);
+    range, setRange, setPreset, theme, prefs, setPrefs, collapsed]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

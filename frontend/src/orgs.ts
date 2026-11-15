@@ -32,6 +32,15 @@ function fromDoc(id: string, d: Record<string, unknown>): Org {
   return { ...(d as unknown as OrgFields), id, status: (d.status as OrgStatus) ?? "pending", created: ts(d.created), reviewed: ts(d.reviewed) || undefined, reviewedBy: d.reviewedBy as string | undefined };
 }
 
+/** Registers an organisation for the signed-in account (pending review) and makes it an emergency account. */
+export async function registerOrgForCurrentUser(data: OrgFields): Promise<Org> {
+  const user = auth.currentUser;
+  if (!user) throw new Error("Sign in first.");
+  await setDoc(doc(db, "orgs", user.uid), { ...data, status: "pending", created: serverTimestamp() });
+  await setDoc(doc(db, "users", user.uid), { role: "emergency" }, { merge: true });
+  return { ...data, id: user.uid, status: "pending", created: new Date().toISOString() };
+}
+
 /** Creates the account and the organisation (pending review). */
 export async function registerOrg(data: OrgFields, password: string): Promise<Org> {
   const user = await signUp(data.email, password, data.name, "emergency");
