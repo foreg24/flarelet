@@ -716,3 +716,5 @@
 .lg-sheet__content { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .more-user { position: relative; padding-right: 44px; }
 .more-close { position: absolute; right: 0; top: 0; }
+/* Fire lines only in dark: on the light theme the soft gradient background is enough. */
+.ds[data-theme="light"] .ld-flow { display: none !important; }
