@@ -649,7 +649,7 @@ function drawSign(px, py) {
   cx.fillStyle = '#7a4a2a'; cx.fillRect(x - 6, y - 70, 12, 76);
   cx.fillStyle = '#c98a4a'; cx.strokeStyle = '#3a2218'; cx.lineWidth = 6; rr(cx, x - 92, y - 150, 184, 92, 16); cx.fill(); cx.stroke();
   cx.font = '400 30px "Lilita One","Arial Black",sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-  cx.fillStyle = '#fff6d8'; cx.fillText(ok ? 'EN VENTA' : 'Nivel ' + lvl, x, y - 126);
+  cx.fillStyle = '#fff6d8'; cx.fillText(window.__t(ok ? 'EN VENTA' : 'Nivel ' + lvl), x, y - 126);
   drawImg(ok ? 'ui_coin' : 'ui_xp', x - 74, y - 108, 36, 36, true);
   cx.fillStyle = ok && S.coins >= price ? '#fff6d8' : '#ffd0c0'; cx.fillText(price.toLocaleString('es'), x + 12, y - 88);
 }
