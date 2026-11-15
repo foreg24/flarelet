@@ -3,7 +3,7 @@
 //   admins/{uid}  exists -> admin (created by hand in the Firebase console)
 //   kits/{code}   a registered kit, ownerUid = its owner
 import {
-  GoogleAuthProvider, createUserWithEmailAndPassword, deleteUser, signInWithPopup, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword,
+  GoogleAuthProvider, createUserWithEmailAndPassword, deleteUser, getRedirectResult, signInWithPopup, signInWithRedirect, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword,
   signOut as fbSignOut, updateProfile, type User,
 } from "firebase/auth";
 import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from "firebase/firestore";
@@ -26,14 +26,31 @@ export async function signIn(email: string, password: string): Promise<User> {
   return (await signInWithEmailAndPassword(auth, email.trim(), password)).user;
 }
 
-/** Google sign-in; the first time, the account gets a kit-owner profile. */
-export async function signInWithGoogle(): Promise<User> {
-  const { user } = await signInWithPopup(auth, new GoogleAuthProvider());
+async function ensureProfile(user: User) {
   const ref = doc(db, "users", user.uid);
   if (!(await getDoc(ref)).exists()) {
     await setDoc(ref, { name: user.displayName ?? user.email?.split("@")[0] ?? "User", email: user.email, role: "kit", created: serverTimestamp() });
   }
+}
+
+/** iPhone/iPad and installed apps: popups are unreliable there, so Google sign-in goes by full-page redirect. */
+const useRedirect = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  || window.matchMedia?.("(display-mode: standalone)").matches;
+
+/** Google sign-in; the first time, the account gets a kit-owner profile. With a redirect the page reloads,
+ *  and finishGoogleRedirect() completes it on return. */
+export async function signInWithGoogle(): Promise<User | null> {
+  const provider = new GoogleAuthProvider();
+  if (useRedirect()) { await signInWithRedirect(auth, provider); return null; }
+  const { user } = await signInWithPopup(auth, provider);
+  await ensureProfile(user);
   return user;
+}
+
+export async function finishGoogleRedirect(): Promise<User | null> {
+  const res = await getRedirectResult(auth);
+  if (res?.user) await ensureProfile(res.user);
+  return res?.user ?? null;
 }
 
 export const signOut = () => fbSignOut(auth);

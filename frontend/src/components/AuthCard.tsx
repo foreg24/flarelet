@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, ChevronRight, Compass, Eye, EyeOff, LogOut, Siren } from "lucide-react";
-import { loadProfile, resetPassword, signIn, signInWithGoogle, signUp } from "../account";
+import { finishGoogleRedirect, loadProfile, resetPassword, signIn, signInWithGoogle, signUp } from "../account";
 import { auth, authMessage } from "../firebase";
 import { go, href, nextRoute, useApp, type Role } from "../state";
 
@@ -48,10 +48,16 @@ export function AuthCard({ initial = "signin" }: { initial?: Mode }) {
 
   const google = async () => {
     setMsg(null); setBusy(true);
-    try { await signInWithGoogle(); await afterSignIn(); }
+    try { if (await signInWithGoogle()) await afterSignIn(); }
     catch (err) { if ((err as { code?: string }).code !== "auth/popup-closed-by-user") setMsg({ ok: false, text: authMessage(err) }); }
     finally { setBusy(false); }
   };
+
+  // Coming back from Google on iPhone (redirect sign-in): finish it and continue.
+  useEffect(() => {
+    finishGoogleRedirect().then((u) => { if (u) { setBusy(true); return afterSignIn(); } })
+      .catch((err) => setMsg({ ok: false, text: authMessage(err) })).finally(() => setBusy(false));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const switchTo = (m: Mode) => (e: React.MouseEvent) => { e.preventDefault(); setMode(m); setMsg(null); };
 

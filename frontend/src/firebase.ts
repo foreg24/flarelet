@@ -6,7 +6,9 @@ import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBPCSvK7i952itqB3JEaF5xWPTeHXFM7VE",
-  authDomain: "flarelet-d154b.firebaseapp.com",
+  // On the live site the sign-in handler is served from our own domain (Vercel proxies /__/auth to Firebase),
+  // so Safari on iPhone keeps the sign-in state (it blocks third-party storage on firebaseapp.com).
+  authDomain: typeof location !== "undefined" && location.hostname === "flarelet.vercel.app" ? "flarelet.vercel.app" : "flarelet-d154b.firebaseapp.com",
   projectId: "flarelet-d154b",
   storageBucket: "flarelet-d154b.firebasestorage.app",
   messagingSenderId: "485380887285",
