@@ -1,6 +1,7 @@
 // The one map used across Flarelet. It always shows the shared area of interest (AOI)
 // and, when `tools` is on, lets people draw, edit, remove and return to it.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { tr } from "../i18n";
 import {
   GeoJSONSource, Map as MlMap, Popup, ScaleControl, type MapLayerMouseEvent, type MapMouseEvent, type MapTouchEvent,
   type StyleSpecification,
@@ -220,15 +221,15 @@ export function MapView(p: Props) {
       const q = f.properties as { date: string; family: string; frp: number };
       const [lon, lat] = (f.geometry as GeoJSON.Point).coordinates;
       popup.setLngLat(e.lngLat).setHTML(
-        `<b>Fire detection</b><br/><span style="font-family:var(--mono)">${q.date}</span> · ${q.family}<br/>` +
-        `FRP <span style="font-family:var(--mono)">${q.frp ? `${q.frp} MW` : "n/a"}</span><br/>` +
+        `<b>${tr("Fire detection")}</b><br/><span style="font-family:var(--mono)">${q.date}</span> · ${q.family}<br/>` +
+        `FRP <span style="font-family:var(--mono)">${q.frp ? `${q.frp} MW` : tr("not reported")}</span><br/>` +
         `<span style="font-family:var(--mono);opacity:.7">${lat.toFixed(3)}, ${lon.toFixed(3)}</span><br/><span style="opacity:.7">NASA FIRMS</span>`).addTo(m);
     };
     const onRisk = (e: MapLayerMouseEvent) => {
       const f = e.features?.[0];
       if (!f) return;
       const q = f.properties as { p: number; lon: number; lat: number };
-      popup.setLngLat(e.lngLat).setHTML(`<b>Forecast, not a detected fire</b><br/><span style="font-family:var(--mono)">${Math.round(q.p * 100)}%</span> chance of above-normal burning next month`).addTo(m);
+      popup.setLngLat(e.lngLat).setHTML(`<b>${tr("Forecast, not a detected fire")}</b><br/><span style="font-family:var(--mono)">${Math.round(q.p * 100)}%</span> ${tr("chance of above-normal burning next month")}`).addTo(m);
       const t = latest.current.p.tiles?.find((x) => x[0] === q.lon && x[1] === q.lat);
       if (t) latest.current.p.onTileClick?.(t);
     };

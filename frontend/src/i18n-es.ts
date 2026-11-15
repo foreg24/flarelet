@@ -376,6 +376,7 @@ const exact: Record<string, string> = {
   "fires detected worldwide in the last 24 hours": "incendios detectados en el mundo en las últimas 24 horas",
   "Fires detected worldwide in the last 24 hours · drag to turn": "Incendios detectados en el mundo en las últimas 24 horas · arrastra para girar",
   "Share Flarelet": "Compartir Flarelet",
+  "Fire detection": "Detección de fuego", "not reported": "sin dato", "chance of above-normal burning next month": "de probabilidad de quema por encima de lo normal el próximo mes",
   "More": "Más", "Main": "Principal", "Not signed in": "Sin sesión iniciada",
   "Unknown": "Desconocido", "Nov – Jan": "nov – ene",
 };
