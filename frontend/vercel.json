@@ -92,6 +92,10 @@
   ],
   "rewrites": [
     {
+      "source": "/juego/",
+      "destination": "/juego/index.html"
+    },
+    {
       "source": "/__/auth/:path*",
       "destination": "https://flarelet-d154b.firebaseapp.com/__/auth/:path*"
     },
