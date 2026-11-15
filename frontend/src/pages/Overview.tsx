@@ -44,7 +44,7 @@ export default function Overview() {
           </MapView>
         </div>
 
-        <div className="c4 stack">
+        <div className="c4 stack" data-tour-target="recent">
           <section className="card">
             <div className="label">Last 30 days</div>
             {!history ? (

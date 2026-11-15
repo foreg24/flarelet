@@ -38,7 +38,7 @@ export default function MapPage() {
           </span>
         </div>
       )}
-      <MapView className="full" hotspots={shown} tiles={risk ? fc.data?.tiles : null} tools="full">
+      <MapView className="full" data-tour-target="hotspot-map" hotspots={shown} tiles={risk ? fc.data?.tiles : null} tools="full">
         <div className="map-ov tl mcard">
           {hs.loading ? <span className="row"><span className="spinner" /> Loading detections…</span>
             : hs.error ? <span style={{ color: "var(--danger)" }}>Could not load detections.</span>

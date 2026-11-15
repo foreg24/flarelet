@@ -190,7 +190,7 @@ export function Shell({ route, title, actions, children }: { route: Route; title
         </div>
         <header className="ds-top">
           <h1>{title}</h1>
-          <div className="ds-top-actions">
+          <div className="ds-top-actions" data-tour-target="filters">
             {actions}
             <TourButton />
             <button className="btn icon hide-mobile" style={{ position: "relative" }} onClick={() => setDrawer(true)} aria-label={`Notifications (${unread} unread)`}>
@@ -199,7 +199,6 @@ export function Shell({ route, title, actions, children }: { route: Route; title
           </div>
         </header>
         <main className="ds-content">
-          <TourPanel route={route} />
           {statusError && <div className="ds-banner danger">Cannot reach the data service ({statusError}). The free server may be waking up; try again in a minute.</div>}
           {session?.uid && session.verified === false && (
             <div className="ds-banner warn">
@@ -212,6 +211,7 @@ export function Shell({ route, title, actions, children }: { route: Route; title
       </div>
       <MobileNav route={route} />
       {drawer && <Notifications onClose={() => setDrawer(false)} n={notifications} />}
+      <TourPanel route={route} />
     </div>
   );
 }

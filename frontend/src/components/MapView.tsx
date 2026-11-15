@@ -27,6 +27,7 @@ type Tool = null | "rect" | "poly" | "edit";
 
 interface Props {
   className?: string;
+  "data-tour-target"?: string;
   hotspots?: Hotspots | null;
   tiles?: Tile[] | null;
   horizon?: number;
@@ -353,7 +354,7 @@ export function MapView(p: Props) {
   const toggle = (t: Exclude<Tool, null>) => { setDraft([]); setTool((x) => (x === t ? null : t)); };
 
   return (
-    <div className={`map ${p.className ?? ""}`}>
+    <div className={`map ${p.className ?? ""}`} data-tour-target={p["data-tour-target"]}>
       <div ref={el} className="canvas" />
       {tools !== "none" && (
         <div className="map-ov lm map-tools" role="toolbar" aria-label="Map tools">

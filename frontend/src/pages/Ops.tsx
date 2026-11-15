@@ -124,7 +124,7 @@ export default function Ops({ section }: { section: OpsSection }) {
 
       {s === "ops" && (
         <div className="g12">
-          <section className="card c3 row" style={{ flexWrap: "nowrap", gap: 14 }}>
+          <section className="card c3 row" data-tour-target="ops-outlook" style={{ flexWrap: "nowrap", gap: 14 }}>
             <Siren size={22} color={next && next.p_above >= 0.6 ? "var(--danger)" : "var(--warning)"} />
             <div className="kpi"><span className="label">Outlook</span>
               <span className="v" style={{ fontSize: 26, color: next && next.p_above >= 0.45 ? "var(--ember)" : undefined }}>{next ? riskLevel(next.p_above).label : "…"}</span>

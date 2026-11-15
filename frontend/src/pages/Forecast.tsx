@@ -60,13 +60,13 @@ export default function Forecast() {
         </div>
       )}
       {!d ? (
-        fc.loading ? <div className="card"><div className="loading"><span className="spinner" /> Loading the forecast…</div></div>
-          : <div className="card empty"><b>No forecast for this area</b>The model covers areas with a long fire record (Brazil, Colombia, Mexico, USA, Australia).</div>
+        fc.loading ? <div className="card" data-tour-placeholder="forecast"><div className="loading"><span className="spinner" /> Loading the forecast…</div></div>
+          : <div className="card empty" data-tour-placeholder="forecast"><b>No forecast for this area</b>The model covers areas with a long fire record (Brazil, Colombia, Mexico, USA, Australia).</div>
       ) : d.horizons.length === 0 ? (
-        <div className="card empty"><b>No forecast cells in this area</b>Choose a larger area or one inside the covered countries.</div>
+        <div className="card empty" data-tour-placeholder="forecast"><b>No forecast cells in this area</b>Choose a larger area or one inside the covered countries.</div>
       ) : (
         <div className="g12">
-          <section className="card c6">
+          <section className="card c6" data-tour-target="forecast-months">
             <div className="card-h" style={{ flexDirection: "column", alignItems: "flex-start", gap: 2 }}>
               <h3 style={{ fontSize: 16 }}>Next 3 months</h3>
               <span className="sub">Chance of above-normal burning</span>

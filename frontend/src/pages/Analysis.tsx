@@ -180,7 +180,7 @@ export default function Analysis() {
         </section>
       )}
       {!isRect(aoi) && <p className="ds-banner">Historical analysis uses the rectangle that encloses your polygon.</p>}
-      <div className="fx-tabs" role="tablist">
+      <div className="fx-tabs" role="tablist" data-tour-target="analysis-tabs">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}><Icon size={20} /> {label}</button>
         ))}

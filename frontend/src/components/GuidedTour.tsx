@@ -1,50 +1,82 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { CircleHelp } from "lucide-react";
 import { finishTutorial } from "../account";
-import { go, load, save, useApp, type Lang, type Route } from "../state";
+import { go, load, path, save, useApp, type Lang, type Route } from "../state";
 
 type Localized = Record<Lang, string>;
-interface Step { route: Route; title: Localized; body: Localized }
+interface Step { route: Route; target: string; title: Localized; body: Localized }
 
 const CORE: Step[] = [
   {
     route: "overview",
-    title: { en: "Choose an area and read the summary", es: "Elige una zona y lee el resumen" },
+    target: "filters",
+    title: { en: "Choose an area and dates", es: "Elige una zona y un rango de fechas" },
     body: {
-      en: "Open the area selector above and try Rondônia or Orinoquía. The date filter controls the map and detection count. The 30-day card compares recent activity with the same period in past years. The fire season card shows the typical start, peak and end.",
-      es: "Abre el selector de zona y prueba Rondônia u Orinoquía. El filtro de fechas controla el mapa y el conteo de detecciones. La tarjeta de 30 días compara la actividad reciente con el mismo periodo de años anteriores. La tarjeta de temporada muestra el inicio, pico y fin habituales.",
+      en: "The area selector defines where to look. The date range controls the map and detection count. Rondônia and Orinoquía are examples with historical coverage.",
+      es: "El selector de zona define dónde mirar. El rango de fechas controla el mapa y el conteo de detecciones. Rondônia y Orinoquía son ejemplos con cobertura histórica.",
+    },
+  },
+  {
+    route: "overview",
+    target: "recent",
+    title: { en: "Read the recent activity summary", es: "Lee el resumen de actividad reciente" },
+    body: {
+      en: "Last 30 days compares recent activity with the same period in past years. Fire season shows the typical start, peak and end.",
+      es: "Últimos 30 días compara la actividad reciente con el mismo periodo de años anteriores. Temporada de incendios muestra el inicio, pico y fin habituales.",
     },
   },
   {
     route: "map",
+    target: "hotspot-map",
     title: { en: "Inspect a satellite detection", es: "Inspecciona una detección satelital" },
     body: {
-      en: "Pick a date range and click a dot to see its date, sensor and fire radiative power (FRP, in MW). The same fire can produce several detections. In Advanced, filter by sensor or FRP. Try drawing an area: the calendar and historical analysis use the rectangle that encloses it.",
-      es: "Elige un rango de fechas y pulsa un punto para ver su fecha, sensor y potencia radiativa (FRP, en MW). Un mismo incendio puede generar varias detecciones. En Avanzado, filtra por sensor o FRP. Prueba dibujar una zona: el calendario y el análisis histórico usan el rectángulo que la contiene.",
+      en: "Each dot is a satellite detection. Selecting one reveals its date, sensor and radiative power (FRP). Advanced filters the dots by sensor or FRP. You can draw an area with the map tools.",
+      es: "Cada punto es una detección satelital. Al seleccionarlo verás la fecha, el sensor y la potencia radiativa (FRP). En Avanzado puedes filtrar por sensor o FRP. Las herramientas del mapa permiten dibujar una zona.",
     },
   },
   {
     route: "calendar",
-    title: { en: "Read the burning activity calendar", es: "Lee el calendario de actividad de quema" },
+    target: "calendar-daily",
+    title: { en: "Read the daily calendar", es: "Lee el calendario diario" },
     body: {
-      en: "Change the year and select a day or month to inspect its detections. Stronger colors in Activity mean more harmonized activity. Switch to vs. normal to compare months with their historical average: red is above and blue is below. Check Critical periods for the busiest parts of a typical season.",
-      es: "Cambia de año y selecciona un día o mes para ver sus detecciones. Los colores más intensos en Actividad indican mayor actividad armonizada. Cambia a vs. lo normal para comparar cada mes con su promedio histórico: rojo por encima y azul por debajo. Consulta Periodos críticos para ver las semanas de mayor actividad típica.",
+      en: "Each cell represents a day. Stronger colors show more harmonized activity. Selecting a day opens its details. If the area has a drawn polygon, the calendar uses the rectangle around it.",
+      es: "Cada celda representa un día. Los colores más intensos muestran mayor actividad armonizada. Al seleccionar un día verás su detalle. Si dibujaste un polígono, el calendario usa el rectángulo que lo rodea.",
+    },
+  },
+  {
+    route: "calendar",
+    target: "calendar-monthly",
+    title: { en: "Compare months with their historical average", es: "Compara los meses con su promedio histórico" },
+    body: {
+      en: "Each row is a year and each column is a month. In vs. normal, red means above the historical average for that month and blue means below.",
+      es: "Cada fila es un año y cada columna es un mes. En vs. lo normal, el rojo indica actividad por encima del promedio histórico de ese mes y el azul indica actividad por debajo.",
+    },
+  },
+  {
+    route: "calendar",
+    target: "calendar-critical",
+    title: { en: "Identify critical periods", es: "Identifica los periodos críticos" },
+    body: {
+      en: "This card shows the dates when typical activity reaches at least half the seasonal peak and the share of annual activity they concentrate.",
+      es: "Esta tarjeta muestra las fechas en que la actividad típica alcanza al menos la mitad del pico estacional y qué proporción de la actividad anual concentran.",
     },
   },
   {
     route: "forecast",
+    target: "forecast-months",
     title: { en: "Interpret the forecast", es: "Interpreta el pronóstico" },
     body: {
-      en: "Select one of the next three months. Its percentage is the estimated chance of above-normal burning for that month. The map colors show local probabilities. Open Advanced to overlay recent satellite detections and read Model performance to compare the forecast with the seasonal baseline.",
-      es: "Selecciona uno de los próximos tres meses. El porcentaje estima la probabilidad de actividad superior a lo normal para ese mes. Los colores del mapa muestran probabilidades locales. Abre Avanzado para superponer detecciones recientes y consulta Rendimiento del modelo para compararlo con la referencia estacional.",
+      en: "Each percentage is the estimated chance of above-normal burning for that month. Select a month to see the local probabilities on the map. Advanced adds recent satellite detections.",
+      es: "Cada porcentaje estima la probabilidad de actividad superior a lo normal para ese mes. Al elegir un mes, el mapa muestra las probabilidades locales. Avanzado añade las detecciones satelitales recientes.",
     },
   },
   {
     route: "analysis",
+    target: "analysis-tabs",
     title: { en: "Compare sensors, patterns and anomalies", es: "Compara sensores, patrones y anomalías" },
     body: {
-      en: "Harmonization compares MODIS and VIIRS before and after adjustment. Activity is measured in fire cell-days: one grid cell with a detection on one day. Open Patterns for season timing, Anomalies for unusual months and Data to export the series. Advanced lets you change the reference sensor and minimum detection confidence.",
-      es: "Armonización compara MODIS y VIIRS antes y después del ajuste. La actividad se mide en celdas-día: una celda de la cuadrícula con detección en un día. Abre Patrones para ver la temporada, Anomalías para encontrar meses atípicos y Datos para exportar la serie. En Avanzado puedes cambiar el sensor de referencia y la confianza mínima de detección.",
+      en: "Harmonization compares MODIS and VIIRS before and after adjustment. Patterns shows season timing, Anomalies lists unusual months, and Data exports the series. Advanced changes the reference sensor and confidence threshold.",
+      es: "Armonización compara MODIS y VIIRS antes y después del ajuste. Patrones muestra la temporada, Anomalías señala los meses atípicos y Datos exporta la serie. En Avanzado se ajustan el sensor de referencia y la confianza mínima.",
     },
   },
 ];
@@ -52,6 +84,7 @@ const CORE: Step[] = [
 const PERSONAL: Step[] = [
   {
     route: "kit",
+    target: "kit-details",
     title: { en: "Connect a kit and manage your alerts", es: "Conecta un kit y administra tus alertas" },
     body: {
       en: "In My Kit, pair a device using its printed code. Open Alerts from the menu to manage notifications and Settings to change your language, appearance and accessibility preferences.",
@@ -63,6 +96,7 @@ const PERSONAL: Step[] = [
 const OPERATIONS: Step[] = [
   {
     route: "ops",
+    target: "ops-outlook",
     title: { en: "Explore the operations workspace", es: "Explora el panel de operaciones" },
     body: {
       en: "Use the operations menu to review active detections, above-normal risk, incidents, alerts and reports. The map and calendar provide satellite context for the selected area.",
@@ -95,7 +129,7 @@ export function GuidedTourProvider({ children }: { children: ReactNode }) {
 
   const move = (index: number) => {
     setProgress({ identity, step: index });
-    go(steps[index].route);
+    if (window.location.pathname !== path(steps[index].route)) go(steps[index].route);
   };
 
   const finish = () => {
@@ -118,9 +152,9 @@ export function TourButton({ mobile = false }: { mobile?: boolean }) {
   const tour = useContext(Tour);
   const { prefs: { lang } } = useApp();
   const label = lang === "es" ? "Tutorial" : "Tour";
-  if (!tour || tour.active) return null;
+  if (!tour) return null;
   return (
-    <button type="button" className={mobile ? "btn icon ghost" : "btn hide-mobile"} aria-label={label} translate="no" onClick={() => tour.move(0)}>
+    <button type="button" className={mobile ? "btn icon ghost" : "btn hide-mobile"} aria-label={label} title={label} translate="no" onClick={() => tour.move(0)}>
       <CircleHelp /> {!mobile && label}
     </button>
   );
@@ -129,28 +163,139 @@ export function TourButton({ mobile = false }: { mobile?: boolean }) {
 export function TourPanel({ route }: { route: Route }) {
   const tour = useContext(Tour);
   const { prefs: { lang } } = useApp();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const spotlightRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const active = tour?.active;
-  const index = tour?.index;
-  useEffect(() => { if (active) heading.current?.focus({ preventScroll: true }); }, [active, index, route]);
+  const current = tour?.steps[tour.index];
+  const targetName = current?.route === route ? current.target : undefined;
+  const active = !!tour?.active;
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!active || !dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [active]);
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    const spotlight = spotlightRef.current;
+    const card = cardRef.current;
+    const shell = dialog?.closest(".ds-app");
+    if (!active || !dialog || !spotlight || !card || !shell) return;
+
+    let target: HTMLElement | null = null;
+    let frame = 0;
+    const layout = () => {
+      const next = targetName
+        ? shell.querySelector<HTMLElement>(`[data-tour-target="${targetName}"]`)
+          ?? shell.querySelector<HTMLElement>(`[data-tour-placeholder="${route}"]`)
+        : null;
+      const width = dialog.clientWidth;
+      const height = dialog.clientHeight;
+      const gap = 16;
+      const narrow = width <= 900;
+      const header = shell.querySelector(narrow ? ".ds-mobile-bar" : ".ds-top");
+      const topEdge = next && header?.contains(next) ? 0 : Math.max(0, header?.getBoundingClientRect().bottom ?? 0);
+
+      if (next && next !== target && !next.closest(".ds-top")) {
+        const bounds = next.getBoundingClientRect();
+        const visibleBottom = narrow ? height - card.offsetHeight - gap * 2 : height - gap;
+        if (bounds.top < topEdge || bounds.bottom > visibleBottom) {
+          const preferredTop = Math.max(topEdge + gap, (visibleBottom - bounds.height) / 2);
+          window.scrollBy({ top: bounds.top - preferredTop, behavior: "instant" });
+        }
+      }
+      if (next !== target) {
+        if (target) resize.unobserve(target);
+        target = next;
+        if (target) resize.observe(target);
+      }
+
+      const bounds = target?.getBoundingClientRect();
+      const left = Math.max(4, (bounds?.left ?? 0) - 5);
+      const right = Math.min(width - 4, (bounds?.right ?? 0) + 5);
+      const top = Math.max(topEdge, 4, (bounds?.top ?? 0) - 5);
+      const bottom = Math.min(height - 4, (bounds?.bottom ?? 0) + 5);
+      const visible = !!bounds && right > left && bottom > top;
+      dialog.toggleAttribute("data-spotlight", visible);
+      spotlight.hidden = !visible;
+      if (visible) {
+        spotlight.style.left = `${left}px`;
+        spotlight.style.top = `${top}px`;
+        spotlight.style.width = `${right - left}px`;
+        spotlight.style.height = `${bottom - top}px`;
+      }
+
+      const { offsetWidth: cardWidth, offsetHeight: cardHeight } = card;
+      const maxX = width - cardWidth - gap;
+      const maxY = height - cardHeight - gap;
+      let x = (width - cardWidth) / 2;
+      let y = (height - cardHeight) / 2;
+      if (visible) {
+        x = (left + right - cardWidth) / 2;
+        if (!narrow && right + gap <= maxX) {
+          x = right + gap;
+          y = (top + bottom - cardHeight) / 2;
+        } else if (!narrow && left - cardWidth - gap >= gap) {
+          x = left - cardWidth - gap;
+          y = (top + bottom - cardHeight) / 2;
+        } else if (bottom + gap <= maxY) {
+          y = bottom + gap;
+        } else if (top - cardHeight - gap >= gap) {
+          y = top - cardHeight - gap;
+        } else {
+          y = height - bottom >= top ? maxY : gap;
+        }
+      }
+      card.style.left = `${Math.max(gap, Math.min(maxX, x))}px`;
+      card.style.top = `${Math.max(gap, Math.min(maxY, y))}px`;
+    };
+    const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(layout); };
+    const resize = new ResizeObserver(schedule);
+    const content = shell.querySelector(".ds-content");
+    const mutations = new MutationObserver(schedule);
+    if (content) {
+      resize.observe(content);
+      mutations.observe(content, { childList: true, subtree: true });
+    }
+    resize.observe(dialog);
+    resize.observe(card);
+    window.addEventListener("scroll", schedule, { passive: true });
+    layout();
+    heading.current?.focus({ preventScroll: true });
+
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      mutations.disconnect();
+      window.removeEventListener("scroll", schedule);
+    };
+  }, [active, targetName, route]);
+
   if (!tour?.active) return null;
   const { steps, move, finish } = tour;
-  const current = steps[tour.index];
+  const step = steps[tour.index];
   const es = lang === "es";
   const last = tour.index === steps.length - 1;
   return (
-    <section className="card guided-tour" aria-labelledby="guided-tour-title" translate="no" lang={lang}>
-      <p className="label">{es ? "Tutorial guiado" : "Guided tour"} · {tour.index + 1} / {steps.length}</p>
-      <h2 id="guided-tour-title" ref={heading} tabIndex={-1}>{current.title[lang]}</h2>
-      <p>{current.body[lang]}</p>
-      <div className="row guided-tour-actions">
-        <button type="button" className="btn ghost" onClick={finish}>{es ? "Saltar tutorial" : "Skip tour"}</button>
-        <span className="spacer" />
-        {tour.index > 0 && <button type="button" className="btn" onClick={() => move(tour.index - 1)}>{es ? "Atrás" : "Back"}</button>}
-        <button type="button" className="btn primary" onClick={() => route !== current.route ? move(tour.index) : last ? finish() : move(tour.index + 1)}>
-          {route !== current.route ? (es ? "Abrir vista" : "Open view") : last ? (es ? "Finalizar" : "Finish") : (es ? "Siguiente" : "Next")}
-        </button>
-      </div>
-    </section>
+    <dialog ref={dialogRef} className="guided-tour-overlay" aria-labelledby="guided-tour-title" aria-describedby="guided-tour-description"
+      translate="no" lang={lang} onCancel={(event) => { event.preventDefault(); finish(); }}>
+      <div ref={spotlightRef} className="guided-tour-spotlight" aria-hidden="true" hidden />
+      <section className="card guided-tour" ref={cardRef}>
+        <p className="label">{es ? "Tutorial guiado" : "Guided tour"} · {tour.index + 1} / {steps.length}</p>
+        <h2 id="guided-tour-title" ref={heading} tabIndex={-1}>{step.title[lang]}</h2>
+        <p id="guided-tour-description">{step.body[lang]}</p>
+        <div className="row guided-tour-actions">
+          <button type="button" className="btn ghost" onClick={finish}>{es ? "Saltar tutorial" : "Skip tour"}</button>
+          <span className="spacer" />
+          {tour.index > 0 && <button type="button" className="btn" onClick={() => move(tour.index - 1)}>{es ? "Atrás" : "Back"}</button>}
+          <button type="button" className="btn primary" onClick={() => route !== step.route ? move(tour.index) : last ? finish() : move(tour.index + 1)}>
+            {route !== step.route ? (es ? "Abrir vista" : "Open view") : last ? (es ? "Finalizar" : "Finish") : (es ? "Siguiente" : "Next")}
+          </button>
+        </div>
+      </section>
+    </dialog>
   );
 }

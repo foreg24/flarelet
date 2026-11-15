@@ -54,7 +54,7 @@ function Onboarding({ onView, onDemo }: { onView: () => void; onDemo: () => void
   const { session } = useApp();
   return (
     <div className="g12">
-      <section className="card c7" style={{ padding: 28 }}>
+      <section className="card c7" data-tour-target="kit-details" style={{ padding: 28 }}>
         <span className="pill ember"><span className="dot" />No kit linked yet</span>
         <h2 style={{ fontSize: 26, marginTop: 14 }}>Pair your Flarelet Kit</h2>
         <p className="muted" style={{ marginTop: 8, fontSize: 14, lineHeight: 1.6, maxWidth: 520 }}>
@@ -124,7 +124,7 @@ export default function KitPage() {
           <div className="ds-banner c12"><FlaskConical size={16} color="var(--ember)" /><span>Admin: switch to the demonstration kit in Campoalegre, Huila.</span>
             <span className="spacer" /><button className="btn sm" onClick={useDemo}>Use demo kit</button></div>
         )}
-        <section className="card c4 row" style={{ flexWrap: "nowrap", gap: 16, alignItems: "center" }}>
+        <section className="card c4 row" data-tour-target="kit-details" style={{ flexWrap: "nowrap", gap: 16, alignItems: "center" }}>
           <button onClick={() => setViewKit(true)} title="View the kit in 3D" aria-label="View the kit in 3D"
             style={{ width: 84, height: 84, borderRadius: 14, background: "var(--surface-3)", display: "grid", placeItems: "center", flexShrink: 0, border: "1px solid var(--line-2)", cursor: "pointer" }}>
             <img src="/brand/isotipo_naranja.svg" alt="" width={40} height={40} />

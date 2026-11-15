@@ -66,16 +66,16 @@ export default function Calendar() {
     <Shell route="calendar" title="Calendar" actions={<><AreaPicker />{yearNav}</>}>
       {!isRect(aoi) && <p className="ds-banner">The calendar uses the rectangle that encloses your polygon.</p>}
       {!history ? (
-        <div className="card empty"><b>No historical record for this area</b>
+        <div className="card empty" data-tour-placeholder="calendar"><b>No historical record for this area</b>
           The 25-year calendar covers Brazil, Colombia, Mexico, the USA and Australia. Choose an area there.</div>
       ) : cal.error ? (
-        <div className="card empty" role="alert">Could not load the burning activity calendar.</div>
+        <div className="card empty" data-tour-placeholder="calendar" role="alert">Could not load the burning activity calendar.</div>
       ) : !res ? (
-        <div className="card"><div className="loading"><span className="spinner" /> Building the harmonized calendar for {aoi.name}… (a new area can take 1–2 min)</div>
+        <div className="card" data-tour-placeholder="calendar"><div className="loading"><span className="spinner" /> Building the harmonized calendar for {aoi.name}… (a new area can take 1–2 min)</div>
           <div className="skel" style={{ height: 180, marginTop: 14 }} /></div>
       ) : (
         <div className="g12">
-          <section className="card c9">
+          <section className="card c9" data-tour-target="calendar-daily">
             <div className="card-h">
               <h3>Daily activity ({y})</h3>
               <span className="sub">{partial ? `year in progress · data to ${coverage.last}` : "harmonized fire cell-days"}</span>
@@ -113,7 +113,7 @@ export default function Calendar() {
             {(shownDay || month) && <button className="btn block" style={{ marginTop: 14, justifyContent: "space-between" }} onClick={openOnMap}>View on map <ArrowRight /></button>}
           </section>
 
-          <section className="card c8">
+          <section className="card c8" data-tour-target="calendar-monthly">
             <div className="card-h">
               <h3>Every month since {years[0]}</h3>
               <span className="spacer" />
@@ -137,7 +137,7 @@ export default function Calendar() {
                 </div>
               ) : <p className="muted">No clear season here.</p>}
             </section>
-            <section className="card">
+            <section className="card" data-tour-target="calendar-critical">
               <h3>Critical periods</h3>
               <p className="muted">Dates when typical activity reaches at least half its seasonal peak.</p>
               {res.season?.critical_windows.length ? (
