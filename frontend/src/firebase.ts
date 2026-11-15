@@ -1,0 +1,33 @@
+// Firebase: accounts (Auth) and app records (Firestore). The web config is public by design;
+// access is controlled by the Firestore security rules in /firestore.rules.
+import { initializeApp } from "firebase/app";
+import { getAuth } from "firebase/auth";
+import { getFirestore } from "firebase/firestore";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBPCSvK7i952itqB3JEaF5xWPTeHXFM7VE",
+  authDomain: "flarelet-d154b.firebaseapp.com",
+  projectId: "flarelet-d154b",
+  storageBucket: "flarelet-d154b.firebasestorage.app",
+  messagingSenderId: "485380887285",
+  appId: "1:485380887285:web:4d9a6f45d39e636bd8abbc",
+};
+
+export const app = initializeApp(firebaseConfig);
+export const auth = getAuth(app);
+export const db = getFirestore(app);
+
+/** Firebase error codes -> short messages people can act on. */
+export function authMessage(e: unknown): string {
+  const code = (e as { code?: string }).code ?? "";
+  const map: Record<string, string> = {
+    "auth/invalid-credential": "Wrong email or password.",
+    "auth/invalid-email": "That email address is not valid.",
+    "auth/email-already-in-use": "There is already an account with this email. Sign in instead.",
+    "auth/weak-password": "Use a password with at least 6 characters.",
+    "auth/too-many-requests": "Too many attempts. Wait a moment and try again.",
+    "auth/network-request-failed": "No connection. Check your internet and try again.",
+    "permission-denied": "You don't have access to this.",
+  };
+  return map[code] ?? (e as Error).message ?? "Something went wrong.";
+}

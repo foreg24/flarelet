@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ChevronRight, Compass, Layers, Siren } from "lucide-react";
 import { RiskMap } from "../components/RiskMap";
+import { resetPassword, signIn, signUp } from "../account";
+import { authMessage } from "../firebase";
 import { Logo } from "../layout/AppShell";
 import { addDaysIso, go, href, useApp, useForecast, useHotspots, useLastDay, type Role } from "../state";
 import type { BBox } from "../types";
@@ -21,23 +23,42 @@ function useScrollTurn() {
 }
 
 export default function Landing() {
-  const { setSession, status } = useApp();
+  const { setSession, status, refreshSession } = useApp();
   const last = useLastDay();
   const fc = useForecast(WORLD);
   const hs = useHotspots(status ? WORLD : null, addDaysIso(last, -6), last, 12000);
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
+  const [name, setName] = useState("");
+  const [mode, setMode] = useState<"signin" | "signup" | "reset">("signin");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
   const y = useScrollTurn();
   const lon = -58 + y * 0.12; // ~ one full turn over 3000 px of scroll
 
-  const enter = (role: Exclude<Role, "emergency">) => {
-    setSession({ role, name: role === "guest" ? "Guest" : email.split("@")[0] || "Kit owner", email: email || undefined });
-    go(role === "guest" ? "overview" : "kit");
-  };
+  const guest = () => { setSession({ role: "guest" as Role, name: "Guest" }); go("overview"); };
 
-  const signIn = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    enter("kit"); // demo sign-in: no account is created and nothing is sent
+    setMsg(null);
+    setBusy(true);
+    try {
+      if (mode === "reset") {
+        await resetPassword(email);
+        setMsg({ ok: true, text: "If that email has an account, a reset link is on its way." });
+      } else if (mode === "signup") {
+        await signUp(email, pw, name.trim() || email.split("@")[0], "kit");
+        await refreshSession();
+        go("kit-register");
+      } else {
+        await signIn(email, pw);
+        go("kit"); // emergency accounts are sent on to Operations by that page
+      }
+    } catch (err) {
+      setMsg({ ok: false, text: authMessage(err) });
+    } finally {
+      setBusy(false);
+    }
   };
 
   const years = status?.datasets.real.first ? new Date().getUTCFullYear() - Number(status.datasets.real.first.slice(0, 4)) - 1 : 25;
@@ -57,7 +78,7 @@ export default function Landing() {
           <a href="#/" onClick={(e) => { e.preventDefault(); scrollTo("data"); }}>Data</a>
           <a href="#/" onClick={(e) => { e.preventDefault(); scrollTo("contact"); }}>Contact</a>
         </nav>
-        <button className="mn-btn" onClick={() => enter("guest")}>Explore as guest</button>
+        <button className="mn-btn" onClick={guest}>Explore as guest</button>
       </header>
 
       <section className="mn-hero">
@@ -74,23 +95,31 @@ export default function Landing() {
           </div>
         </div>
 
-        <form className="mn-card" onSubmit={signIn}>
-          <h2>Sign in</h2>
-          <p>Access your kit, alerts and analysis tools.</p>
-          <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email" autoComplete="off" />
-          <input type="password" placeholder="Password" value={pw} onChange={(e) => setPw(e.target.value)} aria-label="Password" autoComplete="off" />
-          <button className="mn-btn primary" type="submit">Sign in</button>
-          <p className="mn-note">Demo: any email works. No account is created and nothing is sent.</p>
+        <form className="mn-card" onSubmit={submit}>
+          <h2>{mode === "signup" ? "Create account" : mode === "reset" ? "Reset password" : "Sign in"}</h2>
+          <p>{mode === "signup" ? "For kit owners and anyone who wants alerts." : mode === "reset" ? "We'll email you a link." : "Access your kit, alerts and analysis tools."}</p>
+          {mode === "signup" && <input placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} aria-label="Name" />}
+          <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email" autoComplete="email" required />
+          {mode !== "reset" && <input type="password" placeholder="Password" value={pw} onChange={(e) => setPw(e.target.value)} aria-label="Password"
+            autoComplete={mode === "signup" ? "new-password" : "current-password"} required minLength={6} />}
+          {msg && <p style={{ color: msg.ok ? "var(--green)" : "var(--red)" }}>{msg.text}</p>}
+          <button className="mn-btn primary" type="submit" disabled={busy}>
+            {busy ? "…" : mode === "signup" ? "Create account" : mode === "reset" ? "Send reset link" : "Sign in"}
+          </button>
+          <p className="mn-note">
+            {mode === "signin" ? <>
+              <a className="fx-link" href="#/" onClick={(e) => { e.preventDefault(); setMode("signup"); setMsg(null); }}>Create an account</a>
+              {" · "}
+              <a className="fx-link" href="#/" onClick={(e) => { e.preventDefault(); setMode("reset"); setMsg(null); }}>Forgot password?</a>
+            </> : <a className="fx-link" href="#/" onClick={(e) => { e.preventDefault(); setMode("signin"); setMsg(null); }}>Back to sign in</a>}
+          </p>
           <div className="mn-or">or</div>
-          <button type="button" className="mn-role" onClick={() => enter("guest")}>
+          <button type="button" className="mn-role" onClick={guest}>
             <Compass size={18} /><div><b>Continue as guest</b><span>Explore without an account; sign in any time</span></div><ChevronRight className="chev" size={16} />
           </button>
           <a className="mn-role" href={href("ops-access")}>
             <Siren size={18} /><div><b>Emergency services</b><span>Organisations sign in or register here</span></div><ChevronRight className="chev" size={16} />
           </a>
-          <p className="mn-note" style={{ fontSize: 13 }}>
-            Have a kit? <a className="fx-link" href={href("kit-register")} onClick={() => setSession({ role: "kit", name: "New kit owner" })}>Register it</a>
-          </p>
         </form>
       </section>
 
@@ -98,10 +127,10 @@ export default function Landing() {
         <h3>Choose your experience</h3>
         <p>One platform, three ways in.</p>
         <div className="fx-row3">
-          <button className="fx-action" onClick={() => enter("guest")}>
+          <button className="fx-action" onClick={guest}>
             <span className="ico"><Compass /></span><div><b>Explore</b><span>Fire activity, trends and insights. No account needed.</span></div><ChevronRight className="chev" size={16} />
           </button>
-          <button className="fx-action" onClick={() => enter("kit")}>
+          <button className="fx-action" onClick={() => { setMode("signup"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
             <span className="ico"><Layers /></span><div><b>Monitor with a kit</b><span>Your area, live kit readings and alerts.</span></div><ChevronRight className="chev" size={16} />
           </button>
           <a className="fx-action red" href={href("ops-access")}>

@@ -1,17 +1,21 @@
 import { useState, type FormEvent } from "react";
 import { Siren } from "lucide-react";
 import { Logo } from "../layout/AppShell";
-import { findOrg, registerOrg } from "../orgs";
+import { loadProfile, signIn as fbSignIn, signOut } from "../account";
+import { authMessage } from "../firebase";
+import { getOrg, registerOrg } from "../orgs";
 import { OPS_AREAS, go, useApp } from "../state";
 
 const KINDS = ["Fire department", "Civil protection", "Forestry / park service", "Government agency", "NGO / humanitarian", "Other"];
 
 /** Emergency organisations: sign in, or register (reviewed later by an admin). */
 export default function OpsAccess() {
-  const { setSession } = useApp();
+  const { refreshSession } = useApp();
   const [tab, setTab] = useState<"signin" | "register">("signin");
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
+  const [pw, setPw] = useState("");
+  const [busy, setBusy] = useState(false);
   const [f, setF] = useState({
     name: "", kind: KINDS[0], country: "", area: OPS_AREAS[0].name, contact: "", email: "", phone: "",
     website: "", registration: "", reason: "",
@@ -21,24 +25,27 @@ export default function OpsAccess() {
 
   const signIn = async (e: FormEvent) => {
     e.preventDefault();
-    const org = await findOrg(email);
-    if (!org) return setError("No organisation is registered with this email. Register it first.");
-    if (org.status === "suspended") return setError("This organisation's access is suspended. Contact the Flarelet team.");
-    setSession({ role: "emergency", name: org.name, email: org.email, org: org.id });
-    go("emergency");
+    setError(null); setBusy(true);
+    try {
+      const user = await fbSignIn(email, pw);
+      const [profile, org] = await Promise.all([loadProfile(user), getOrg(user.uid)]);
+      if (profile.role !== "emergency" || !org) { await signOut(); throw new Error("This account is not an emergency organisation. Register it here first."); }
+      if (org.status === "suspended") { await signOut(); throw new Error("This organisation's access is suspended. Contact the Flarelet team."); }
+      go("emergency");
+    } catch (err) { setError(authMessage(err)); } finally { setBusy(false); }
   };
 
   const register = async (e: FormEvent) => {
     e.preventDefault();
-    setError(null);
+    setError(null); setBusy(true);
     try {
-      const org = await registerOrg(f);
-      setSession({ role: "emergency", name: org.name, email: org.email, org: org.id });
+      await registerOrg(f, pw);
+      await refreshSession();
       go("emergency");
-    } catch (err) { setError((err as Error).message); }
+    } catch (err) { setError(authMessage(err)); } finally { setBusy(false); }
   };
 
-  const ok = f.name && f.country && f.contact && f.email.includes("@") && f.registration && agree;
+  const ok = f.name && f.country && f.contact && f.email.includes("@") && f.registration && pw.length >= 6 && agree && !busy;
 
   return (
     <div className="mn-landing">
@@ -58,9 +65,9 @@ export default function OpsAccess() {
         {tab === "signin" ? (
           <form className="mn-card" onSubmit={signIn} style={{ maxWidth: 420 }}>
             <h2>Organisation sign-in</h2>
-            <input type="email" placeholder="Organisation email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Organisation email" />
-            <button className="mn-btn primary" type="submit" disabled={!email.includes("@")}>Continue</button>
-            <p className="mn-note">Prototype: accounts are kept in this browser.</p>
+            <input type="email" placeholder="Organisation email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Organisation email" autoComplete="email" />
+            <input type="password" placeholder="Password" value={pw} onChange={(e) => setPw(e.target.value)} aria-label="Password" autoComplete="current-password" />
+            <button className="mn-btn primary" type="submit" disabled={!email.includes("@") || !pw || busy}>{busy ? "…" : "Sign in"}</button>
           </form>
         ) : (
           <form className="fx-panel" onSubmit={register}>
@@ -74,12 +81,13 @@ export default function OpsAccess() {
               <label>Contact person *<input className="fx-input" value={f.contact} onChange={set("contact")} /></label>
               <label>Work email *<input className="fx-input" type="email" value={f.email} onChange={set("email")} /></label>
               <label>Phone<input className="fx-input" value={f.phone} onChange={set("phone")} /></label>
+              <label>Password * (6+ characters)<input className="fx-input" type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" /></label>
               <label className="full">How will you use Flarelet?<textarea className="fx-input" style={{ height: 80, paddingTop: 10 }} value={f.reason} onChange={set("reason")} /></label>
               <label className="full fx-check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
                 I confirm I represent this organisation and accept that the account will be reviewed.</label>
             </div>
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 18 }}>
-              <button className="mn-btn primary" type="submit" disabled={!ok}>Register and continue</button>
+              <button className="mn-btn primary" type="submit" disabled={!ok}>{busy ? "…" : "Register and continue"}</button>
             </div>
           </form>
         )}

@@ -1,26 +1,20 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { AppShell, PageTitle } from "../layout/AppShell";
-import { adminLogin, listOrgs, reviewOrg, type Org, type OrgStatus } from "../orgs";
-import { useApp } from "../state";
+import { authMessage } from "../firebase";
+import { listOrgs, reviewOrg, type Org, type OrgStatus } from "../orgs";
+import { href, useApp } from "../state";
 
 const STATUS_PILL: Record<OrgStatus, string> = { pending: "elevated", approved: "normal", suspended: "extreme" };
 
 export default function Admin() {
-  const { session, setSession } = useApp();
-  const [key, setKey] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const { session, authReady } = useApp();
   const [orgs, setOrgs] = useState<Org[]>([]);
+  const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<OrgStatus | "all">("pending");
   const [open, setOpen] = useState<string | null>(null);
 
-  const refresh = () => listOrgs().then(setOrgs);
+  const refresh = () => listOrgs().then(setOrgs).catch((e) => setError(authMessage(e)));
   useEffect(() => { if (session?.admin) refresh(); }, [session?.admin]);
-
-  const login = async (e: FormEvent) => {
-    e.preventDefault();
-    if (await adminLogin(key)) setSession({ role: session?.role ?? "guest", name: session?.name ?? "Admin", ...session, admin: true });
-    else setError("Wrong admin key.");
-  };
 
   const act = async (o: Org, status: OrgStatus) => { await reviewOrg(o.id, status); refresh(); };
   const shown = orgs.filter((o) => filter === "all" || o.status === filter);
@@ -28,13 +22,19 @@ export default function Admin() {
   return (
     <AppShell route="admin">
       <PageTitle title="Admin" subtitle="Review emergency organisations. New ones get access right away; approve or suspend them here." />
-      {!session?.admin ? (
-        <form className="mn-card" style={{ maxWidth: 380 }} onSubmit={login}>
-          <h2>Admin sign-in</h2>
-          <input type="password" placeholder="Admin key" value={key} onChange={(e) => setKey(e.target.value)} aria-label="Admin key" />
-          {error && <p style={{ color: "var(--red)" }}>{error}</p>}
-          <button className="mn-btn primary" type="submit">Sign in</button>
-        </form>
+      {!authReady ? <p className="fx-muted">Checking your account…</p> : !session?.uid ? (
+        <div className="mn-card" style={{ maxWidth: 420 }}>
+          <h2>Admins only</h2>
+          <p>Sign in with your admin account first.</p>
+          <a className="mn-btn primary" href={href("landing")}>Go to sign in</a>
+        </div>
+      ) : !session.admin ? (
+        <div className="mn-card" style={{ maxWidth: 520 }}>
+          <h2>This account is not an admin</h2>
+          <p>To make it one, in the Firebase console open Firestore, create a collection <b>admins</b> and add a document whose ID is:</p>
+          <code style={{ padding: "8px 10px", borderRadius: 8, background: "var(--bg)", border: "1px solid var(--line-2)", userSelect: "all" }}>{session.uid}</code>
+          <p>Then reload this page.</p>
+        </div>
       ) : (
         <section className="fx-panel">
           <div className="fx-panel-head">
@@ -47,6 +47,7 @@ export default function Admin() {
               ))}
             </div>
           </div>
+          {error && <p style={{ color: "var(--red)" }}>{error}</p>}
           {shown.length === 0 && <p className="fx-muted">Nothing here.</p>}
           <div className="fx-list">
             {shown.map((o) => (

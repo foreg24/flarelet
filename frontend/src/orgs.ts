@@ -1,11 +1,12 @@
-// Emergency organisations: registration, sign-in and admin review.
-// Storage is behind these functions so it can move from this browser to a server
-// without touching the pages.
+// Emergency organisations in Firestore: orgs/{uid of the account that registered it}.
+// New organisations start "pending" with full access; an admin approves or suspends them.
+import { collection, doc, getDoc, getDocs, orderBy, query, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
+import { signUp } from "./account";
+import { auth, db } from "./firebase";
 
 export type OrgStatus = "pending" | "approved" | "suspended";
 
-export interface Org {
-  id: string;
+export interface OrgFields {
   name: string;
   kind: string;
   country: string;
@@ -16,43 +17,39 @@ export interface Org {
   website: string;
   registration: string;
   reason: string;
+}
+
+export interface Org extends OrgFields {
+  id: string;
   status: OrgStatus;
   created: string;
   reviewed?: string;
-  note?: string;
+  reviewedBy?: string;
 }
 
-const KEY = "flarelet-orgs";
-
-function read(): Org[] {
-  try { return JSON.parse(localStorage.getItem(KEY) ?? "[]") as Org[]; } catch { return []; }
+function fromDoc(id: string, d: Record<string, unknown>): Org {
+  const ts = (v: unknown) => (v && typeof v === "object" && "toDate" in v ? (v as { toDate: () => Date }).toDate().toISOString() : (v as string) ?? "");
+  return { ...(d as unknown as OrgFields), id, status: (d.status as OrgStatus) ?? "pending", created: ts(d.created), reviewed: ts(d.reviewed) || undefined, reviewedBy: d.reviewedBy as string | undefined };
 }
 
-function write(orgs: Org[]) {
-  try { localStorage.setItem(KEY, JSON.stringify(orgs)); } catch { /* private mode */ }
+/** Creates the account and the organisation (pending review). */
+export async function registerOrg(data: OrgFields, password: string): Promise<Org> {
+  const user = await signUp(data.email, password, data.name, "emergency");
+  await setDoc(doc(db, "orgs", user.uid), { ...data, email: user.email, status: "pending", created: serverTimestamp() });
+  return { ...data, id: user.uid, status: "pending", created: new Date().toISOString() };
 }
 
-export async function registerOrg(data: Omit<Org, "id" | "status" | "created">): Promise<Org> {
-  const orgs = read();
-  if (orgs.some((o) => o.email.toLowerCase() === data.email.toLowerCase())) throw new Error("An organisation with this email is already registered.");
-  const org: Org = { ...data, id: `ORG-${Date.now().toString(36).toUpperCase()}`, status: "pending", created: new Date().toISOString() };
-  write([...orgs, org]);
-  return org;
+export async function getOrg(uid: string): Promise<Org | null> {
+  const snap = await getDoc(doc(db, "orgs", uid));
+  return snap.exists() ? fromDoc(snap.id, snap.data()) : null;
 }
 
-export async function findOrg(email: string): Promise<Org | null> {
-  return read().find((o) => o.email.toLowerCase() === email.trim().toLowerCase()) ?? null;
-}
-
+/** Admins only (enforced by the security rules). */
 export async function listOrgs(): Promise<Org[]> {
-  return read().sort((a, b) => b.created.localeCompare(a.created));
+  const snap = await getDocs(query(collection(db, "orgs"), orderBy("created", "desc")));
+  return snap.docs.map((d) => fromDoc(d.id, d.data()));
 }
 
-export async function reviewOrg(id: string, status: OrgStatus, note?: string): Promise<void> {
-  write(read().map((o) => (o.id === id ? { ...o, status, note, reviewed: new Date().toISOString() } : o)));
-}
-
-/** Admin check. Prototype: a fixed demo key in this browser (a server-side key replaces it when deployed with storage). */
-export async function adminLogin(key: string): Promise<boolean> {
-  return key.trim() === (import.meta.env.VITE_ADMIN_KEY ?? "flarelet-admin");
+export async function reviewOrg(id: string, status: OrgStatus): Promise<void> {
+  await updateDoc(doc(db, "orgs", id), { status, reviewed: serverTimestamp(), reviewedBy: auth.currentUser?.email ?? "" });
 }

@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { Flame, LogOut } from "lucide-react";
+import { resendVerification } from "../account";
 import { REGIONS, go, href, useApp, type Role, type Route } from "../state";
 
 interface NavItem { route: Route; label: string }
@@ -41,6 +43,7 @@ export function AppShell({ route, tools, children }: { route: Route; tools?: Rea
   const { session, setSession, statusError } = useApp();
   const role: Role = session?.role ?? "guest";
   const signedIn = session && session.role !== "guest";
+  const [sent, setSent] = useState(false);
   return (
     <div className="mn-app">
       <header className="mn-top">
@@ -66,6 +69,12 @@ export function AppShell({ route, tools, children }: { route: Route; tools?: Rea
           )}
         </div>
       </header>
+      {session?.uid && session.verified === false && (
+        <div className="mn-banner" style={{ borderColor: "var(--line-2)", color: "var(--text-2)" }}>
+          Confirm your email: we sent a link to {session.email}.{" "}
+          {sent ? "Sent again." : <a className="fx-link" href="#/" onClick={(e) => { e.preventDefault(); resendVerification().then(() => setSent(true)); }}>Resend</a>}
+        </div>
+      )}
       {statusError && <div className="mn-banner">Cannot reach the data service ({statusError}). The free server may be waking up; try again in a minute.</div>}
       <main className="mn-main">
         {tools && <div className="mn-toolbar">{tools}</div>}

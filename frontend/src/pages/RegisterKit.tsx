@@ -3,7 +3,8 @@ import {
   ArrowRight, CloudUpload, Flame, MapPin, QrCode, ScanLine, Shield, Siren, Sun, TrendingUp, Users, Wifi, Layers,
 } from "lucide-react";
 import { AppShell, PageTitle } from "../layout/AppShell";
-import { REGIONS, go, useApp, type Kit } from "../state";
+import { authMessage } from "../firebase";
+import { REGIONS, go, href, useApp, type Kit } from "../state";
 
 type UseCase = Kit["useCase"];
 
@@ -16,7 +17,8 @@ const USE_CASES: { id: UseCase; label: string; text: string; icon: typeof Users 
 const centre = (b: [number, number, number, number]) => ({ lon: +((b[0] + b[2]) / 2).toFixed(3), lat: +((b[1] + b[3]) / 2).toFixed(3) });
 
 export default function RegisterKit() {
-  const { setKit, session, setSession } = useApp();
+  const { setKit, session, authReady } = useApp();
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [scanning, setScanning] = useState(false);
   const [name, setName] = useState(session?.name && session.name !== "New kit owner" ? session.name : "");
@@ -39,17 +41,32 @@ export default function RegisterKit() {
     }, 1400);
   };
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!formOk) return;
     const region = REGIONS.find((r) => r.id === regionId)!;
-    setKit({
-      id: code, nickname: nickname.trim(), owner: name.trim(), email: email.trim(), ...centre(region.bbox),
-      areaName: `${region.name}, ${region.country}`, useCase, alerts, registered: new Date().toISOString().slice(0, 10),
-    });
-    setSession({ role: "kit", name: name.trim(), email: email.trim() });
-    go("kit");
+    try {
+      await setKit({
+        id: code, nickname: nickname.trim(), owner: name.trim(), email: email.trim(), ...centre(region.bbox),
+        areaName: `${region.name}, ${region.country}`, useCase, alerts, registered: new Date().toISOString().slice(0, 10),
+      });
+      go("kit");
+    } catch (err) {
+      setSaveError(authMessage(err) === "You don't have access to this." ? "This kit code is already registered to another account." : authMessage(err));
+    }
   };
+
+  if (authReady && !session?.uid) {
+    return (
+      <AppShell route="kit-register">
+        <div className="mn-card" style={{ maxWidth: 440 }}>
+          <h2>Sign in to register a kit</h2>
+          <p>Kits are linked to your account so their alerts and readings follow you.</p>
+          <a className="mn-btn primary" href={href("landing")}>Sign in or create an account</a>
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell route="kit-register">
@@ -104,7 +121,7 @@ export default function RegisterKit() {
 
         <section className="fx-panel">
           <h2>Your profile &amp; monitoring setup</h2>
-          <p className="sub">Stored only in this browser: this is a prototype and no account is created.</p>
+          <p className="sub">Saved to your Flarelet account.</p>
           <div className="fx-form">
             <label>Full name *<input className="fx-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" /></label>
             <label>Email *<input className="fx-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.org" /></label>
@@ -141,6 +158,7 @@ export default function RegisterKit() {
             <button type="submit" className="fx-btn" style={{ flex: 2 }} disabled={!formOk}>Register kit <ArrowRight size={18} /></button>
           </div>
           {!verified && <p className="fx-muted" style={{ marginTop: 8 }}>Scan or enter the kit code first.</p>}
+          {saveError && <p style={{ color: "var(--red)", marginTop: 8 }}>{saveError}</p>}
         </section>
       </form>
     </AppShell>

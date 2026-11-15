@@ -1,7 +1,10 @@
 // App-wide state for the redesigned UI: hash routing, the demo session (role),
 // the selected region, and data hooks shared by the pages.
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { onAuthStateChanged } from "firebase/auth";
 import { api } from "./api";
+import { loadProfile, myKits, saveKit, signOut } from "./account";
+import { auth } from "./firebase";
 import type { BBox, CalendarResponse, ForecastResponse, Hotspots, Status } from "./types";
 
 // ---------- routing (hash based: works on any static host) ----------
@@ -73,7 +76,8 @@ export const OPS_AREAS: Region[] = [
 
 export type Role = "guest" | "kit" | "emergency";
 
-export interface Session { role: Role; name: string; email?: string; org?: string; admin?: boolean }
+/** Guests live only in this browser; kit owners and emergency services are Firebase accounts (uid set). */
+export interface Session { role: Role; name: string; email?: string; uid?: string; admin?: boolean; verified?: boolean }
 
 export interface Kit {
   id: string;
@@ -101,7 +105,11 @@ interface AppState {
   region: Region;
   setRegion: (r: Region) => void;
   kit: Kit | null;
-  setKit: (k: Kit | null) => void;
+  setKit: (k: Kit | null) => Promise<void>;
+  /** False until Firebase has said whether someone is signed in. */
+  authReady: boolean;
+  /** Re-read the signed-in profile (after creating an account, its profile is written a moment later). */
+  refreshSession: () => Promise<void>;
   status: Status | null;
   statusError: string | null;
 }
@@ -109,9 +117,30 @@ interface AppState {
 const Ctx = createContext<AppState | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [session, setSessionState] = useState<Session | null>(() => load("flarelet-session", null));
+  const [session, setSessionState] = useState<Session | null>(() => {
+    const s = load<Session | null>("flarelet-session", null);
+    return s?.role === "guest" ? s : null; // accounts come back through Firebase below
+  });
   const [regionId, setRegionId] = useState<string>(() => load("flarelet-region", REGIONS[0].id));
-  const [kit, setKitState] = useState<Kit | null>(() => load("flarelet-kit", null));
+  const [kit, setKitState] = useState<Kit | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+
+  const syncUser = async (user: typeof auth.currentUser) => {
+    if (user) {
+      try {
+        const p = await loadProfile(user);
+        setSessionState({ role: p.role, name: p.name, email: p.email, uid: p.uid, admin: p.admin, verified: p.verified });
+        setKitState((await myKits(p.uid))[0] ?? null);
+      } catch {
+        setSessionState({ role: "kit", name: user.email ?? "User", email: user.email ?? undefined, uid: user.uid });
+      }
+    } else {
+      setSessionState((s) => (s?.role === "guest" ? s : null));
+      setKitState(null);
+    }
+    setAuthReady(true);
+  };
+  useEffect(() => onAuthStateChanged(auth, syncUser), []);
   const [status, setStatus] = useState<Status | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
 
@@ -121,14 +150,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppState>(() => ({
     session,
-    setSession: (s) => { setSessionState(s); save("flarelet-session", s); },
+    setSession: (s) => {
+      if (!s && auth.currentUser) signOut();
+      setSessionState(s);
+      save("flarelet-session", s?.role === "guest" ? s : null);
+    },
     region: REGIONS.find((r) => r.id === regionId) ?? REGIONS[0],
     setRegion: (r) => { setRegionId(r.id); save("flarelet-region", r.id); },
     kit,
-    setKit: (k) => { setKitState(k); save("flarelet-kit", k); },
+    setKit: async (k) => {
+      if (k && session?.uid) await saveKit(session.uid, k);
+      setKitState(k);
+    },
+    authReady,
+    refreshSession: () => syncUser(auth.currentUser),
     status,
     statusError,
-  }), [session, regionId, kit, status, statusError]);
+  }), [session, regionId, kit, authReady, status, statusError]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

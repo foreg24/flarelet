@@ -6,7 +6,7 @@ import {
 import { EChart, type Option } from "../components/EChart";
 import { RiskMap } from "../components/RiskMap";
 import { AppShell, PageTitle } from "../layout/AppShell";
-import { DEMO_KIT, addDaysIso, href, useApp, useForecast, useHotspots, useLastDay, type Kit } from "../state";
+import { DEMO_KIT, addDaysIso, go, href, useApp, useForecast, useHotspots, useLastDay, type Kit } from "../state";
 import type { BBox, Hotspots } from "../types";
 import { longDate } from "../format";
 import { nf, riskLevel } from "./common";
@@ -81,8 +81,9 @@ function dailyCounts(h: Hotspots | null, k: Kit, end: string, days: number) {
 }
 
 export default function KitPage() {
-  const { kit: saved } = useApp();
+  const { kit: saved, session, authReady } = useApp();
   const kit = saved ?? DEMO_KIT;
+  useEffect(() => { if (authReady && session?.role === "emergency") go("emergency"); }, [authReady, session]);
   const last = useLastDay();
   const [span, setSpan] = useState(30);
   const box = useMemo(() => around(kit, RADIUS_KM + 5), [kit]);
@@ -107,6 +108,11 @@ export default function KitPage() {
   return (
     <AppShell route="kit">
       <PageTitle title="My Flarelet Kit" subtitle="Your personal wildfire monitoring kit: live data, local risk, and alerts for your area." />
+      {!saved && (
+        <div className="fx-panel" style={{ padding: "12px 16px", fontSize: 14, color: "var(--text-2)" }}>
+          This is a demo kit. <a className="fx-link" href={href(session?.uid ? "kit-register" : "landing")}>{session?.uid ? "Register your kit" : "Sign in to register yours"}</a>
+        </div>
+      )}
 
       <section className="fx-panel fx-kitbar">
         <div><Layers size={34} /><div><b style={{ fontSize: 22 }}>{kit.nickname}</b><span>Flarelet Kit v2 · {kit.id}</span></div></div>

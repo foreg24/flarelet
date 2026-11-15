@@ -4,7 +4,7 @@ import {
 } from "lucide-react";
 import { RISK_STOPS, RiskMap, type Tile } from "../components/RiskMap";
 import { AppShell, PageTitle } from "../layout/AppShell";
-import { findOrg, type Org } from "../orgs";
+import { getOrg, type Org } from "../orgs";
 import { OPS_AREAS, REGIONS, addDaysIso, go, useApp, useForecast, useHotspots, useLastDay } from "../state";
 import { horizonLabel, nf, riskLevel, useToast } from "./common";
 
@@ -17,13 +17,14 @@ function placeOf(lon: number, lat: number) {
 const cellId = (t: Tile) => `${t[1] < 0 ? "S" : "N"}${Math.abs(t[1]).toFixed(2)}·${t[0] < 0 ? "W" : "E"}${Math.abs(t[0]).toFixed(2)}`;
 
 export default function Emergency() {
-  const { session } = useApp();
+  const { session, authReady } = useApp();
   const [org, setOrg] = useState<Org | null>(null);
   // Only registered emergency organisations get here.
   useEffect(() => {
-    if (session?.role !== "emergency") { go("ops-access"); return; }
-    if (session.email) findOrg(session.email).then(setOrg);
-  }, [session]);
+    if (!authReady) return;
+    if (session?.role !== "emergency" || !session.uid) { go("ops-access"); return; }
+    getOrg(session.uid).then((o) => { if (!o || o.status === "suspended") go("ops-access"); else setOrg(o); });
+  }, [session, authReady]);
   const [areaId, setAreaId] = useState(OPS_AREAS[0].id);
   const area = OPS_AREAS.find((a) => a.id === areaId)!;
   // The newest day is still filling in (NRT files update through the day): use the last full day.
