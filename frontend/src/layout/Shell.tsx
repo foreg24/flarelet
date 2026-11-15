@@ -183,6 +183,9 @@ export function Shell({ route, title, actions, children }: { route: Route; title
         <div className="ds-mobile-bar">
           <Brand />
           <span className="spacer" />
+          <a className="btn sm" href="/juego/" aria-label="Play Rancho Guardián" title="Play Rancho Guardián">
+            <Gamepad2 /><span>Play</span>
+          </a>
           <TourButton mobile />
           <button className="btn icon ghost" style={{ position: "relative" }} onClick={() => setDrawer(true)} aria-label={`Notifications (${unread} unread)`}>
             <Bell />{unread > 0 && <span className="badge">{unread}</span>}

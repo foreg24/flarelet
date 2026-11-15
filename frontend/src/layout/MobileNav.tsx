@@ -60,12 +60,12 @@ export function MobileNav({ route }: { route: Route }) {
             <div><b>{session?.name ?? "Guest"}</b><span>{session?.email ?? "Not signed in"}</span></div>
           </div>
           <nav className="more-list">
+            <a href="/juego/" onClick={() => close()}><Gamepad2 /> Play Rancho Guardián</a>
             {MORE[role].map((m) => <a key={m.route} href={href(m.route)} onClick={() => close()} className={route === m.route ? "on" : ""}><m.icon /> {m.label}</a>)}
             {session?.uid && <a href={href("settings")} onClick={() => close()} className={route === "settings" ? "on" : ""}><Settings /> Settings</a>}
             <a href={href("settings")} onClick={() => close()}><Accessibility /> Accessibility</a>
             {session?.uid && role !== "emergency" && <a href={href("ops-access")} onClick={() => close()}><Siren /> Emergency organisation</a>}
             {session?.admin && <a href={href("admin")} onClick={() => close()}><ShieldCheck /> Admin</a>}
-            <a href="/juego/"><Gamepad2 /> Play Rancho Guardián</a>
             <a href={href("about")} onClick={() => close()}><Info /> About</a>
             {typeof navigator !== "undefined" && "share" in navigator && (
               <a href="/" onClick={(e) => { e.preventDefault(); navigator.share({ title: "Flarelet", text: "Wildfire intelligence from 25 years of NASA satellite data", url: "https://flarelet.vercel.app/" }).catch(() => {}); }}><Share2 /> Share Flarelet</a>
