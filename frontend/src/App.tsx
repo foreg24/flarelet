@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { AppProvider, useRoute } from "./state";
+import { FlameTrail } from "./components/FlameTrail";
 import Explorer from "./pages/Explorer";
 import Landing from "./pages/Landing";
 import Overview from "./pages/Overview";
@@ -10,6 +11,9 @@ import Kit from "./pages/Kit";
 import RegisterKit from "./pages/RegisterKit";
 import Emergency from "./pages/Emergency";
 import About from "./pages/About";
+import Calendar from "./pages/Calendar";
+import OpsAccess from "./pages/OpsAccess";
+import Admin from "./pages/Admin";
 import "./redesign.css";
 
 function Pages() {
@@ -31,10 +35,13 @@ function Pages() {
       {route === "kit-register" && <RegisterKit />}
       {route === "emergency" && <Emergency />}
       {route === "about" && <About />}
+      {route === "calendar" && <Calendar />}
+      {route === "ops-access" && <OpsAccess />}
+      {route === "admin" && <Admin />}
     </div>
   );
 }
 
 export default function App() {
-  return <AppProvider><Pages /></AppProvider>;
+  return <AppProvider><Pages /><FlameTrail /></AppProvider>;
 }

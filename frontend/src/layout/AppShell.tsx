@@ -1,46 +1,27 @@
 import type { ReactNode } from "react";
-import {
-  BarChart3, Flame, Home, Info, Layers, LogOut, Map as MapIcon, Siren, TrendingUp, User, UserPlus,
-} from "lucide-react";
+import { Flame, LogOut } from "lucide-react";
 import { REGIONS, go, href, useApp, type Role, type Route } from "../state";
 
-interface NavItem { route: Route; label: string; icon: typeof Home }
+interface NavItem { route: Route; label: string }
+
+const COMMON: NavItem[] = [
+  { route: "overview", label: "Overview" },
+  { route: "map", label: "Map" },
+  { route: "calendar", label: "Calendar" },
+  { route: "forecast", label: "Forecast" },
+  { route: "analysis", label: "Analysis" },
+];
 
 const NAV: Record<Role, NavItem[]> = {
-  guest: [
-    { route: "overview", label: "Overview", icon: Home },
-    { route: "map", label: "Map", icon: MapIcon },
-    { route: "forecast", label: "Forecast", icon: TrendingUp },
-    { route: "analysis", label: "Analysis", icon: BarChart3 },
-    { route: "about", label: "About", icon: Info },
-  ],
-  kit: [
-    { route: "overview", label: "Overview", icon: Home },
-    { route: "kit", label: "My Kit", icon: Layers },
-    { route: "map", label: "Map", icon: MapIcon },
-    { route: "forecast", label: "Forecast", icon: TrendingUp },
-    { route: "analysis", label: "Analysis", icon: BarChart3 },
-    { route: "about", label: "About", icon: Info },
-  ],
-  emergency: [
-    { route: "emergency", label: "Operations", icon: Siren },
-    { route: "map", label: "Map", icon: MapIcon },
-    { route: "forecast", label: "Forecast", icon: TrendingUp },
-    { route: "analysis", label: "Analysis", icon: BarChart3 },
-    { route: "about", label: "About", icon: Info },
-  ],
+  guest: COMMON,
+  kit: [{ route: "kit", label: "My Kit" }, ...COMMON],
+  emergency: [{ route: "emergency", label: "Operations" }, ...COMMON],
 };
 
-const ROLE_LABEL: Record<Role, string> = { guest: "Guest mode", kit: "Kit owner", emergency: "Emergency services" };
-
-export function Logo({ size = 30, tagline = true }: { size?: number; tagline?: boolean }) {
+export function Logo({ size = 22 }: { size?: number; tagline?: boolean }) {
   return (
-    <a className="fx-logo" href={href("landing")} aria-label="Flarelet home">
-      <Flame size={size} strokeWidth={2.4} />
-      <span>
-        <b>Flarelet</b>
-        {tagline && <small>Wildfire intelligence platform</small>}
-      </span>
+    <a className="mn-logo" href={href("landing")} aria-label="Flarelet home">
+      <Flame size={size} strokeWidth={2.4} /> <b>Flarelet</b>
     </a>
   );
 }
@@ -49,78 +30,60 @@ export function Logo({ size = 30, tagline = true }: { size?: number; tagline?: b
 export function RegionSelect() {
   const { region, setRegion } = useApp();
   return (
-    <label className="fx-select">
-      <span>Region</span>
-      <select value={region.id} onChange={(e) => setRegion(REGIONS.find((r) => r.id === e.target.value)!)}>
-        {REGIONS.map((r) => <option key={r.id} value={r.id}>{r.name}, {r.country}</option>)}
-      </select>
-    </label>
+    <select className="mn-select" aria-label="Region" value={region.id}
+      onChange={(e) => setRegion(REGIONS.find((r) => r.id === e.target.value)!)}>
+      {REGIONS.map((r) => <option key={r.id} value={r.id}>{r.name}, {r.country}</option>)}
+    </select>
   );
 }
 
 export function AppShell({ route, tools, children }: { route: Route; tools?: ReactNode; children: ReactNode }) {
   const { session, setSession, statusError } = useApp();
   const role: Role = session?.role ?? "guest";
-  const emergency = role === "emergency";
+  const signedIn = session && session.role !== "guest";
   return (
-    <div className={`fx-app${emergency ? " fx-emergency" : ""}`}>
-      <aside className="fx-side">
-        {emergency ? (
-          <div className="fx-side-title">
-            <Siren size={34} />
-            <div><b>Emergency Services</b><small>Wildfire response &amp; operations</small></div>
-          </div>
-        ) : <Logo />}
+    <div className="mn-app">
+      <header className="mn-top">
+        <Logo />
         <nav aria-label="Sections">
-          {NAV[role].map(({ route: r, label, icon: Icon }) => (
-            <a key={r} href={href(r)} className={route === r ? "active" : ""} aria-current={route === r ? "page" : undefined}>
-              <Icon size={20} /> {label}
-            </a>
+          {NAV[role].map(({ route: r, label }) => (
+            <a key={r} href={href(r)} className={route === r ? "active" : ""} aria-current={route === r ? "page" : undefined}>{label}</a>
           ))}
-          {role === "kit" && (
-            <a href={href("kit-register")} className={route === "kit-register" ? "active" : ""}><UserPlus size={20} /> Register kit</a>
-          )}
+          {role === "kit" && <a href={href("kit-register")} className={route === "kit-register" ? "active" : ""}>Register kit</a>}
+          {session?.admin && <a href={href("admin")} className={route === "admin" ? "active" : ""}>Admin</a>}
         </nav>
-        <div className="fx-side-foot">
-          <div className="fx-side-status">
-            <i className={statusError ? "bad" : "ok"} />
-            <div>
-              <b>{statusError ? "Data service unreachable" : "NASA FIRMS data"}</b>
-              <small>{statusError ? "Retrying when you reload" : "MODIS 2000– · VIIRS 2012–"}</small>
-            </div>
-          </div>
-          <a className="fx-link" href={href("explorer")}>Classic dashboard →</a>
+        <div className="mn-user">
+          {signedIn ? (
+            <>
+              <span className="mn-muted">{session.name}</span>
+              <button className="mn-icon" onClick={() => { setSession(null); go("landing"); }} aria-label="Sign out" title="Sign out"><LogOut size={16} /></button>
+            </>
+          ) : (
+            <>
+              <span className="mn-muted">Guest</span>
+              <a className="mn-btn primary" href={href("landing")} onClick={() => setSession(null)}>Sign in</a>
+            </>
+          )}
         </div>
-      </aside>
-
-      <div className="fx-main">
-        <header className="fx-top">
-          <div className="fx-top-tools">{tools}</div>
-          <div className="fx-user">
-            <span className="fx-chip"><User size={16} /> {session ? session.name : ROLE_LABEL.guest}</span>
-            {session ? (
-              <button className="fx-chip ghost" onClick={() => { setSession(null); go("landing"); }} aria-label="Sign out">
-                <LogOut size={16} />
-              </button>
-            ) : (
-              <a className="fx-btn small" href={href("landing")}>Sign in</a>
-            )}
-          </div>
-        </header>
-        {statusError && (
-          <div className="fx-banner error">
-            Cannot reach the data API ({statusError}). The free server may be waking up; try again in a minute.
-          </div>
-        )}
-        <main className="fx-content">{children}</main>
-      </div>
+      </header>
+      {statusError && <div className="mn-banner">Cannot reach the data service ({statusError}). The free server may be waking up; try again in a minute.</div>}
+      <main className="mn-main">
+        {tools && <div className="mn-toolbar">{tools}</div>}
+        {children}
+      </main>
+      <footer className="mn-foot">
+        <span>NASA FIRMS · MODIS 2000– · VIIRS 2012–</span>
+        <a href={href("about")}>About</a>
+        <a href={href("explorer")}>Classic dashboard</a>
+        <a href={href("admin")}>Admin</a>
+      </footer>
     </div>
   );
 }
 
-export function PageTitle({ title, accent, subtitle, italic }: { title: string; accent?: string; subtitle: string; italic?: boolean }) {
+export function PageTitle({ title, accent, subtitle }: { title: string; accent?: string; subtitle: string; italic?: boolean }) {
   return (
-    <div className={`fx-title${italic ? " italic" : ""}`}>
+    <div className="mn-title">
       <h1>{title}{accent && <> <em>{accent}</em></>}</h1>
       <p>{subtitle}</p>
     </div>

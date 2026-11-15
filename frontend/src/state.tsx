@@ -8,10 +8,10 @@ import type { BBox, CalendarResponse, ForecastResponse, Hotspots, Status } from 
 
 export type Route =
   | "landing" | "overview" | "map" | "forecast" | "analysis" | "kit" | "kit-register"
-  | "emergency" | "about" | "explorer";
+  | "emergency" | "ops-access" | "calendar" | "admin" | "about" | "explorer";
 
 const ROUTES: Route[] = ["landing", "overview", "map", "forecast", "analysis", "kit", "kit-register",
-  "emergency", "about", "explorer"];
+  "emergency", "ops-access", "calendar", "admin", "about", "explorer"];
 
 function parse(): Route {
   const r = window.location.hash.replace(/^#\/?/, "").split("?")[0] as Route;
@@ -73,7 +73,7 @@ export const OPS_AREAS: Region[] = [
 
 export type Role = "guest" | "kit" | "emergency";
 
-export interface Session { role: Role; name: string; email?: string }
+export interface Session { role: Role; name: string; email?: string; org?: string; admin?: boolean }
 
 export interface Kit {
   id: string;
