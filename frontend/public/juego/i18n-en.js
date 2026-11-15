@@ -24,7 +24,7 @@
     'Sí, muéstrame todo': 'Yes, show me everything', 'Ya sé jugar': 'I already know how to play',
     'La vegetación crece rápido. Aprovecha para abrir cortafuegos antes de que se seque.': 'Vegetation grows fast. Use the time to cut firebreaks before it dries out.',
     'Trigo': 'Wheat', 'Zanahoria': 'Carrot', 'Maíz': 'Corn', 'Tomate': 'Tomato', 'Girasol': 'Sunflower', 'Calabaza': 'Pumpkin',
-    'EN VENTA': 'FOR SALE', 'Seguir jugando': 'Keep playing', 'Cerrar': 'Close'
+    'EN VENTA': 'FOR SALE', 'Seguir jugando': 'Keep playing', 'Cerrar': 'Close', 'Nueva partida': 'New game'
   };
   var CROPS = { 'Trigo': 'Wheat', 'Zanahoria': 'Carrot', 'Maíz': 'Corn', 'Tomate': 'Tomato', 'Girasol': 'Sunflower', 'Calabaza': 'Pumpkin' };
   var PATTERNS = [
