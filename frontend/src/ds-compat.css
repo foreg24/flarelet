@@ -1,0 +1,127 @@
+/* Earlier page markup (fx-*, mn-*) rendered with the v2 tokens. */
+.ds .fx-panel { position: relative; min-width: 0; padding: 18px; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--surface); backdrop-filter: blur(8px); box-shadow: var(--shadow); }
+.ds .fx-panel h2 { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.ds .fx-panel h2 svg { color: var(--text-3) !important; width: 16px; height: 16px; }
+.ds .fx-panel h2 small { font-size: 12.5px; font-weight: 400; color: var(--text-3); }
+.ds .fx-panel .sub { margin: 4px 0 12px; color: var(--text-3); font-size: 12.5px; line-height: 1.5; }
+.ds .fx-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+.ds .fx-muted { color: var(--text-3); font-size: 12.5px; }
+.ds .fx-grid-overview { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.8fr) minmax(300px, 1fr); }
+.ds .fx-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.ds .fx-row2 { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ds .fx-row3 { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ds .fx-row4 { display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ds .fx-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.ds .fx-tabs button { position: relative; height: 38px; padding: 0 14px; border: 0; background: none; color: var(--text-2); cursor: pointer; font-size: 13.5px; display: inline-flex; gap: 7px; align-items: center; white-space: nowrap; }
+.ds .fx-tabs button svg { width: 15px; height: 15px; }
+.ds .fx-tabs button[aria-selected="true"] { color: var(--text); }
+.ds .fx-tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--ember); border-radius: 2px; }
+.ds .fx-filters { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; padding: 12px 16px; }
+.ds .fx-filters label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-3); }
+.ds .fx-filters label span { font-family: var(--mono); text-transform: none; letter-spacing: 0; color: var(--text) !important; font-size: 13px !important; }
+.ds .fx-metric { border: 1px solid var(--line); border-radius: var(--r); padding: 14px; }
+.ds .fx-metric span { font-size: 12px; color: var(--text-3); display: flex; gap: 6px; align-items: center; }
+.ds .fx-metric span svg { width: 14px; height: 14px; }
+.ds .fx-metric b { display: block; font-family: var(--mono); font-size: 28px; font-weight: 500; margin: 4px 0 2px; color: var(--ember); }
+.ds .fx-metric small { color: var(--text-3); font-size: 11.5px; }
+.ds .fx-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ds .fx-table td { padding: 9px 0; border-top: 1px solid var(--line); color: var(--text-2); }
+.ds .fx-table td:last-child { text-align: right; color: var(--text); font-family: var(--mono); font-size: 12.5px; }
+.ds .fx-anom { border-radius: var(--r); padding: 12px 14px; margin-top: 10px; border: 1px solid var(--line); }
+.ds .fx-anom h4 { margin: 0 0 6px; font-size: 12px; font-weight: 500; display: flex; gap: 6px; align-items: center; color: var(--text-2); }
+.ds .fx-anom ul { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.ds .fx-anom li { display: flex; justify-content: space-between; padding: 3px 0; }
+.ds .fx-anom li span:last-child { font-family: var(--mono); }
+.ds .fx-anom.up li span:last-child { color: var(--danger); }
+.ds .fx-anom.down li span:last-child { color: var(--info); }
+.ds .fx-timing { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.ds .fx-timing div { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 8px; text-align: center; }
+.ds .fx-timing div.peak { border-color: var(--ember-line); background: var(--ember-soft); }
+.ds .fx-timing span { font-size: 11.5px; color: var(--text-3); display: inline-flex; gap: 4px; align-items: center; }
+.ds .fx-timing span svg { width: 12px; height: 12px; }
+.ds .fx-timing b { display: block; font-family: var(--mono); font-size: 18px; font-weight: 500; margin-top: 4px; }
+.ds .fx-fc { border-radius: var(--r-lg); padding: 16px; border: 1px solid var(--line); background: var(--surface); }
+.ds .fx-fc small { color: var(--text-3); font-size: 12px; }
+.ds .fx-fc b { display: block; font-size: 20px; font-weight: 600; margin: 6px 0 4px; }
+.ds .fx-fc p { margin: 0; font-size: 12.5px; color: var(--text-2); line-height: 1.5; }
+.ds .fx-fc.extreme b { color: var(--danger); }
+.ds .fx-fc.high b { color: var(--ember); }
+.ds .fx-fc.low b { color: var(--info); }
+.ds .fx-list { display: flex; flex-direction: column; }
+.ds .fx-list > div, .ds .fx-list > button { display: flex; align-items: center; gap: 12px; padding: 11px 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; width: 100%; min-width: 0; }
+.ds .fx-list > *:first-child { border-top: 0; }
+.ds .fx-list > button { cursor: pointer; }
+.ds .fx-list > button:hover .t b { color: var(--ember); }
+.ds .fx-list svg { color: var(--text-3); flex-shrink: 0; width: 16px; height: 16px; }
+.ds .fx-list .t { flex: 1; min-width: 0; }
+.ds .fx-list .t b { display: block; font-size: 13.5px; font-weight: 500; }
+.ds .fx-list .t span { display: block; font-size: 12px; color: var(--text-3); }
+.ds .fx-pill { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0.03em; border: 1px solid var(--line-2); color: var(--text-2); white-space: nowrap; }
+.ds .fx-pill.extreme { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
+.ds .fx-pill.high { color: var(--ember); border-color: var(--ember-line); }
+.ds .fx-pill.elevated { color: var(--warning); border-color: color-mix(in srgb, var(--warning) 40%, transparent); }
+.ds .fx-pill.normal { color: var(--success); border-color: color-mix(in srgb, var(--success) 40%, transparent); }
+.ds .fx-tag { font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 6px; border-radius: 5px; border: 1px solid var(--line-2); color: var(--text-3); }
+.ds .fx-tag.demo { color: var(--warning); border-color: color-mix(in srgb, var(--warning) 35%, transparent); }
+.ds .fx-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; padding: 0 13px; border-radius: var(--r-sm); border: 1px solid var(--ember); background: var(--ember); color: #fff !important; font-size: 13.5px; font-weight: 500; cursor: pointer; }
+.ds .fx-btn.ghost { background: var(--surface-solid); border-color: var(--line-2); color: var(--text) !important; }
+.ds .fx-btn.small { height: 28px; font-size: 12.5px; }
+.ds .fx-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.ds .fx-btn svg { width: 15px; height: 15px; }
+.ds .fx-input { width: 100%; height: 36px; padding: 0 11px; border-radius: var(--r-sm); border: 1px solid var(--line-2); background: var(--surface-solid); color: var(--text); font: inherit; font-size: 13.5px; }
+.ds textarea.fx-input { height: auto; min-height: 84px; padding: 9px 11px; }
+.ds .fx-input:focus { outline: none; border-color: var(--ember-line); box-shadow: 0 0 0 3px var(--ember-soft); }
+.ds .fx-check { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 8px; cursor: pointer; font-size: 13.5px; font-weight: 400 !important; color: var(--text); }
+.ds .fx-check input { accent-color: var(--ember); width: 16px; height: 16px; }
+.ds .fx-link { color: var(--ember) !important; }
+.ds .fx-link:hover { text-decoration: underline !important; }
+.ds .fx-loading { display: flex; align-items: center; gap: 10px; color: var(--text-2); font-size: 13px; padding: 10px 0; }
+.ds .fx-loading::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line-2); border-top-color: var(--ember); animation: ds-spin 0.8s linear infinite; flex-shrink: 0; }
+.ds .fx-toast { position: fixed; z-index: 70; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 10px 14px; border-radius: var(--r); background: var(--surface-solid); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop); font-size: 13.5px; }
+.ds .fx-steps { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; position: relative; }
+.ds .fx-steps::before { content: ""; position: absolute; left: 16%; right: 16%; top: 14px; height: 1px; background: var(--line-2); }
+.ds .fx-steps div { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.ds .fx-steps i { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-family: var(--mono); font-size: 12px; border: 1px solid var(--line-2); background: var(--bg); color: var(--text-3); }
+.ds .fx-steps .on i { border-color: var(--ember); color: var(--ember); }
+.ds .fx-steps .done i { background: var(--ember); border-color: var(--ember); color: #fff; }
+.ds .fx-steps b { font-size: 13.5px; font-weight: 600; }
+.ds .fx-steps span { font-size: 12px; color: var(--text-3); }
+.ds .fx-form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.ds .fx-form label { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--text-2); }
+.ds .fx-form .full { grid-column: 1 / -1; }
+.ds .fx-choice { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ds .fx-choice button { text-align: left; padding: 12px; border-radius: var(--r); border: 1px solid var(--line-2); background: none; cursor: pointer; }
+.ds .fx-choice button svg { color: var(--text-3) !important; width: 16px; height: 16px; }
+.ds .fx-choice button[aria-pressed="true"] { border-color: var(--ember-line); background: var(--ember-soft); }
+.ds .fx-choice b { display: block; font-size: 13.5px; font-weight: 600; margin-top: 4px; }
+.ds .fx-choice span { font-size: 12px; color: var(--text-3); }
+.ds .fx-choice .fx-check { padding: 10px 12px; border-radius: var(--r); border: 1px solid var(--line-2); }
+.ds .fx-qr { aspect-ratio: 1; max-width: 200px; margin: 14px auto; border-radius: var(--r); display: grid; place-items: center; border: 1px dashed var(--line-2); }
+.ds .fx-iframe { width: 100%; height: 100%; min-height: 280px; border: 0; display: block; border-radius: var(--r-lg); }
+.ds .fx-readings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ds .fx-readings div { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 6px; text-align: center; }
+.ds .fx-readings b { display: block; font-family: var(--mono); font-size: 17px; font-weight: 500; margin-top: 4px; }
+.ds .fx-readings span { font-size: 11.5px; color: var(--text-3); }
+.ds .fx-readings svg { color: var(--text-3); width: 16px; height: 16px; }
+.ds .mn-card { padding: 24px; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px; }
+.ds .mn-card h2 { font-size: 18px; }
+.ds .mn-card p { margin: 0; color: var(--text-2); font-size: 13.5px; }
+.ds .mn-card input { height: 40px; padding: 0 12px; border-radius: var(--r-sm); border: 1px solid var(--line-2); background: var(--surface-solid); color: var(--text); font: inherit; }
+.ds .mn-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: var(--r-sm); border: 1px solid var(--line-2); background: var(--surface-solid); color: var(--text) !important; font-size: 13.5px; font-weight: 500; cursor: pointer; }
+.ds .mn-btn.primary { background: var(--ember); border-color: var(--ember); color: #fff !important; }
+.ds .mn-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.ds .mn-seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--r-sm); border: 1px solid var(--line-2); background: var(--surface-solid); }
+.ds .mn-seg button { height: 28px; padding: 0 11px; border: 0; border-radius: 6px; background: none; color: var(--text-2); font-size: 13px; cursor: pointer; }
+.ds .mn-seg button[aria-selected="true"] { background: var(--ember-soft); color: var(--ember); box-shadow: inset 0 0 0 1px var(--ember-line); }
+.ds .mn-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-sm); border: 1px solid var(--line-2); background: var(--surface-solid); cursor: pointer; }
+.ds .mn-banner { padding: 10px 14px; border-radius: var(--r); border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--line)); color: var(--text); font-size: 13.5px; }
+.ds .mn-note { font-size: 12px; color: var(--text-3); text-align: center; }
+.ds .mn-title h1 { font-size: 24px; }
+.ds .mn-title p { margin: 6px 0 0; color: var(--text-2); }
+@media (max-width: 1200px) {
+  .ds .fx-grid-overview { grid-template-columns: minmax(0, 1fr); }
+  .ds .fx-row4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .ds .fx-row2, .ds .fx-row3, .ds .fx-row4, .ds .fx-form, .ds .fx-choice, .ds .fx-steps { grid-template-columns: minmax(0, 1fr); }
+}

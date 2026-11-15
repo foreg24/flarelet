@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AppShell, PageTitle } from "../layout/AppShell";
+import { Shell } from "../layout/Shell";
 import { authMessage } from "../firebase";
 import { listOrgs, reviewOrg, type Org, type OrgStatus } from "../orgs";
 import { href, useApp } from "../state";
@@ -20,8 +20,8 @@ export default function Admin() {
   const shown = orgs.filter((o) => filter === "all" || o.status === filter);
 
   return (
-    <AppShell route="admin">
-      <PageTitle title="Admin" subtitle="Review emergency organisations. New ones get access right away; approve or suspend them here." />
+    <Shell route="admin" title="Admin">
+      <p className="muted">Review emergency organisations. New ones get access right away; approve or suspend them here.</p>
       {!authReady ? <p className="fx-muted">Checking your account…</p> : !session?.uid ? (
         <div className="mn-card" style={{ maxWidth: 420 }}>
           <h2>Admins only</h2>
@@ -77,6 +77,6 @@ export default function Admin() {
           </div>
         </section>
       )}
-    </AppShell>
+    </Shell>
   );
 }

@@ -5,7 +5,8 @@ import {
 import { annualOption, climatologyOption, dailyPoints, seasonsOption, smooth, yearMonthOption } from "../charts/options";
 import { EChart, type Option } from "../components/EChart";
 import { MONTHS, fmt, monthDay } from "../format";
-import { AppShell, PageTitle, RegionSelect } from "../layout/AppShell";
+import { AreaPicker } from "../components/Filters";
+import { Shell } from "../layout/Shell";
 import { api } from "../api";
 import { useApp, useCalendar } from "../state";
 import { useTheme, type Theme } from "../theme";
@@ -135,7 +136,8 @@ function SeasonTiming({ res }: { res: CalendarResponse }) {
 }
 
 export default function Analysis() {
-  const { region } = useApp();
+  const { aoi } = useApp();
+  const region = { name: aoi.name, country: "", bbox: aoi.bbox };
   const [theme] = useTheme();
   const [tab, setTab] = useState<Tab>("harmonization");
   const cal = useCalendar(region.bbox);
@@ -146,15 +148,14 @@ export default function Analysis() {
   const csv = (kind: "daily" | "monthly") => api.csvUrl({ dataset: "real", bbox: region.bbox, reference: "VIIRS", minConf: "n" }, kind);
 
   return (
-    <AppShell route="analysis" tools={<RegionSelect />}>
-      <PageTitle title="Analysis" subtitle="Sensor harmonization, patterns, anomalies, and export tools for advanced fire activity analysis." />
+    <Shell route="analysis" title="Analysis" actions={<AreaPicker />}>
       <div className="fx-tabs" role="tablist">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}><Icon size={20} /> {label}</button>
         ))}
       </div>
       <div className="fx-panel fx-filters">
-        <label>Area of interest<span style={{ color: "var(--fx-text)", fontSize: 15 }}>{region.name}, {region.country}</span></label>
+        <label>Area of interest<span style={{ color: "var(--fx-text)", fontSize: 15 }}>{region.name}</span></label>
         <label>Record<span style={{ color: "var(--fx-text)", fontSize: 15 }}>{res ? `${res.coverage.MODIS?.[0] ?? ""} → ${res.coverage.VIIRS?.[1] ?? res.coverage.MODIS?.[1] ?? ""}` : "…"}</span></label>
         <label>Normal (baseline years)<span style={{ color: "var(--fx-text)", fontSize: 15 }}>{res?.years.baseline.length ? `${res.years.baseline[0]} – ${res.years.baseline[res.years.baseline.length - 1]}` : "…"}</span></label>
         <span style={{ flex: 1 }} />
@@ -235,6 +236,6 @@ export default function Analysis() {
           )}
         </>
       )}
-    </AppShell>
+    </Shell>
   );
 }

@@ -1,43 +1,58 @@
-import { useEffect } from "react";
-import { AppProvider, useRoute } from "./state";
+import { Suspense, lazy, useEffect } from "react";
+import { AppProvider, useApp, useRoute } from "./state";
 import { FlameTrail } from "./components/FlameTrail";
-import Explorer from "./pages/Explorer";
 import Landing from "./pages/Landing";
 import Overview from "./pages/Overview";
-import Analysis from "./pages/Analysis";
-import Forecast from "./pages/Forecast";
 import MapPage from "./pages/MapPage";
-import Kit from "./pages/Kit";
-import RegisterKit from "./pages/RegisterKit";
-import Emergency from "./pages/Emergency";
-import About from "./pages/About";
-import Calendar from "./pages/Calendar";
-import OpsAccess from "./pages/OpsAccess";
-import Admin from "./pages/Admin";
-import "./redesign.css";
+import type { OpsSection } from "./pages/Ops";
+
+// Pages with heavy charts load on demand, so the first screen downloads less.
+const Explorer = lazy(() => import("./pages/Explorer"));
+const Calendar = lazy(() => import("./pages/Calendar"));
+const Forecast = lazy(() => import("./pages/Forecast"));
+const Analysis = lazy(() => import("./pages/Analysis"));
+const Kit = lazy(() => import("./pages/Kit"));
+const RegisterKit = lazy(() => import("./pages/RegisterKit"));
+const Account = lazy(() => import("./pages/Account"));
+const Alerts = lazy(() => import("./pages/Account").then((m) => ({ default: m.Alerts })));
+const Ops = lazy(() => import("./pages/Ops"));
+const OpsAccess = lazy(() => import("./pages/OpsAccess"));
+const Admin = lazy(() => import("./pages/Admin"));
+const About = lazy(() => import("./pages/About"));
+import "./ds.css";
+import "./ds-compat.css";
 
 function Pages() {
   const route = useRoute();
+  const { theme } = useApp();
   useEffect(() => {
-    // The redesign is dark only; the classic dashboard keeps its own theme switch.
-    if (route !== "explorer") document.documentElement.dataset.theme = "dark";
-  }, [route]);
+    // The classic dashboard keeps its own theme switch; the rest follows the app theme.
+    if (route !== "explorer") document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0B0B0C" : "#F7F7F5");
+  }, [route, theme]);
 
-  if (route === "explorer") return <Explorer />;
+  if (route === "explorer") return <Suspense fallback={null}><div className="explorer"><Explorer /></div></Suspense>;
+  const page = (() => {
+    switch (route) {
+      case "landing": return <Landing />;
+      case "overview": return <Overview />;
+      case "map": return <MapPage />;
+      case "calendar": return <Calendar />;
+      case "forecast": return <Forecast />;
+      case "analysis": return <Analysis />;
+      case "kit": return <Kit />;
+      case "kit-register": return <RegisterKit />;
+      case "alerts": return <Alerts />;
+      case "account": return <Account />;
+      case "ops-access": return <OpsAccess />;
+      case "admin": return <Admin />;
+      case "about": return <About />;
+      default: return route.startsWith("ops") ? <Ops key={route} section={route as OpsSection} /> : <Landing />;
+    }
+  })();
   return (
-    <div className="fx-root">
-      {route === "landing" && <Landing />}
-      {route === "overview" && <Overview />}
-      {route === "analysis" && <Analysis />}
-      {route === "forecast" && <Forecast />}
-      {route === "map" && <MapPage />}
-      {route === "kit" && <Kit />}
-      {route === "kit-register" && <RegisterKit />}
-      {route === "emergency" && <Emergency />}
-      {route === "about" && <About />}
-      {route === "calendar" && <Calendar />}
-      {route === "ops-access" && <OpsAccess />}
-      {route === "admin" && <Admin />}
+    <div className="ds" data-theme={theme}>
+      <Suspense fallback={<div className="loading" style={{ padding: 32 }}><span className="spinner" /> Loading…</div>}>{page}</Suspense>
     </div>
   );
 }

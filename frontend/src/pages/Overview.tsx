@@ -1,121 +1,102 @@
-import { useState } from "react";
-import { BarChart3, CalendarDays, ChevronRight, Flame, Layers, Map as MapIcon, TrendingUp, Users } from "lucide-react";
-import { RiskMap } from "../components/RiskMap";
+import { ArrowRight, ChartColumn, LogIn, Map as MapIcon, TrendingUp } from "lucide-react";
+import { AreaPicker, RangePicker } from "../components/Filters";
+import { FireLegend, MapView } from "../components/MapView";
 import { compact } from "../format";
-import { bboxAreaKm2 } from "../insights";
-import { AppShell, PageTitle, RegionSelect } from "../layout/AppShell";
-import { addDaysIso, href, useApp, useCalendar, useHotspots, useLastDay } from "../state";
-import { Loading, nf, recentLevel, seasonMonths } from "./common";
-
-const RANGES = [
-  { id: "7", label: "Last 7 days", days: 7 },
-  { id: "30", label: "Last 30 days", days: 30 },
-  { id: "90", label: "Last 90 days", days: 90 },
-  { id: "365", label: "Last 12 months", days: 365 },
-];
+import { areaKm2 } from "../geo";
+import { Shell } from "../layout/Shell";
+import { hasHistory, href, useApp, useCalendar, useHotspots } from "../state";
+import { nf, recentLevel, seasonMonths } from "./common";
 
 export default function Overview() {
-  const { region, session } = useApp();
-  const last = useLastDay();
-  const [rangeId, setRangeId] = useState("30");
-  const range = RANGES.find((r) => r.id === rangeId)!;
-  const start = addDaysIso(last, -(range.days - 1));
-  const cal = useCalendar(region.bbox);
-  const hs = useHotspots(region.bbox, start, last, 8000);
+  const { aoi, range, session } = useApp();
+  const history = hasHistory(aoi.bbox);
+  const cal = useCalendar(history ? aoi.bbox : null);
+  const hs = useHotspots(aoi.bbox, range.start, range.end, 8000);
   const status = recentLevel(cal.data?.recent);
   const season = seasonMonths(cal.data);
-
-  const tools = (
-    <>
-      <RegionSelect />
-      <label className="fx-select">
-        <span>Date range</span>
-        <select value={rangeId} onChange={(e) => setRangeId(e.target.value)} style={{ minWidth: 180 }}>
-          {RANGES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-        </select>
-      </label>
-    </>
-  );
+  const days = Math.round((Date.parse(range.end) - Date.parse(range.start)) / 864e5) + 1;
 
   return (
-    <AppShell route="overview" tools={tools}>
-      <PageTitle italic title="Monitor wildfire activity in" accent="near real time."
-        subtitle="Explore satellite data, see fire trends, and understand risk in key regions around the world." />
+    <Shell route="overview" title="Overview" actions={<><AreaPicker /><RangePicker /></>}>
+      <div className="g12">
+        <div className="c8">
+          <MapView className="tall" hotspots={hs.data} tools="full">
+            <div className="map-ov tl mcard">
+              <b>{aoi.name}</b><br />
+              <span className="mono">{range.start === range.end ? range.end : `${range.start} → ${range.end}`}</span>
+            </div>
+            <div className="map-ov bl"><FireLegend /></div>
+          </MapView>
+        </div>
 
-      <div className="fx-grid-overview">
-        <RiskMap bbox={region.bbox} hotspots={hs.data} outline className="tall" padding={30}>
-          <div className="fx-map-title">
-            <Flame size={30} />
-            <div><b>Burning activity</b><span>{region.name}, {region.country}</span></div>
-          </div>
-          <span className="fx-chip fx-map-chip">NASA FIRMS · {range.label.toLowerCase()}</span>
-          <div className="fx-map-legend">
-            <span><i className="pt" style={{ background: "#ff3b3b" }} />High intensity · &gt;50 MW</span>
-            <span><i className="pt" style={{ background: "#ff8a1a" }} />Medium · 10–50 MW</span>
-            <span><i className="pt" style={{ background: "#ffd23f" }} />Low · &lt;10 MW</span>
-          </div>
-          {hs.data && hs.data.total > hs.data.returned && (
-            <span className="fx-map-note">Showing {nf.format(hs.data.returned)} of {nf.format(hs.data.total)} hotspots</span>
-          )}
-        </RiskMap>
-
-        <div className="fx-stack">
-          <section className={`fx-panel ${status?.level.panel ?? ""}`}>
-            <div className="fx-muted" style={{ fontSize: 15, color: "var(--fx-text)" }}>Last 30 days</div>
-            {status ? (
+        <div className="c4 stack">
+          <section className="card">
+            <div className="card-h"><h3>Last 30 days</h3><span className="sub">vs. same dates in past years</span></div>
+            {!history ? (
+              <p className="muted">No historical record here. Full history covers Brazil, Colombia, Mexico, the USA and Australia.</p>
+            ) : status ? (
               <>
-                <div className="fx-status">
-                  <span className="dot" style={{ background: status.level.color, boxShadow: `0 0 18px ${status.level.color}` }} />
-                  <b style={{ color: status.level.color }}>{status.level.label}</b>
-                </div>
-                <p className="fx-status-text">{status.text}</p>
+                <div className="status"><span className="dot" style={{ background: status.level.color }} /><b>{status.level.label}</b></div>
+                <p className="muted" style={{ marginTop: 6, fontSize: 13 }}>{status.text}</p>
               </>
-            ) : cal.loading ? <Loading what="Comparing with 20+ years of history…" slow /> : <p className="fx-muted">Not enough history for this area.</p>}
+            ) : cal.loading ? (
+              <div className="loading"><span className="spinner" /> Comparing with 25 years of history… (a new area can take 1–2 min)</div>
+            ) : <p className="muted">Not enough data for this area.</p>}
           </section>
 
-          <section className="fx-panel">
-            <h2 style={{ fontSize: 18 }}>Fire season ({region.name})</h2>
+          <section className="card">
+            <div className="card-h"><h3>Fire season</h3><span className="sub">typical timing</span></div>
             {season ? (
-              <div className="fx-season">
-                <div><i /><span>Start</span><strong>{season.start}</strong></div>
-                <div className="peak"><i /><span>Peak</span><strong>{season.peak}</strong></div>
-                <div><i /><span>End</span><strong>{season.end}</strong></div>
+              <div className="timeline">
+                <div><i /><span>Start</span><b>{season.start}</b></div>
+                <div className="peak"><i /><span>Peak</span><b>{season.peak}</b></div>
+                <div><i /><span>End</span><b>{season.end}</b></div>
               </div>
-            ) : cal.loading ? <Loading what="Computing the typical season…" /> : <p className="fx-muted">No clear season in this area.</p>}
+            ) : cal.loading ? <div className="skel" style={{ height: 52 }} /> : <p className="muted">No clear season for this area.</p>}
           </section>
 
-          <section className="fx-panel">
-            <h2 style={{ fontSize: 18 }}>Key numbers <small>(selected region)</small></h2>
-            <div className="fx-kpis">
-              <div><Flame size={22} /><b>{hs.data ? nf.format(hs.data.total) : "…"}</b><span>Hotspots<br />({range.label.toLowerCase()})</span></div>
-              <div><CalendarDays size={22} /><b>{cal.data ? cal.data.years.complete.length : "…"}</b><span>Years of data<br />(MODIS + VIIRS)</span></div>
-              <div><Layers size={22} /><b>{compact(bboxAreaKm2(region.bbox))} km²</b><span>Area analyzed<br />({region.name})</span></div>
+          <section className="card">
+            <div className="card-h"><h3>Key numbers</h3></div>
+            <div className="kpi-row" style={{ "--n": 3 } as React.CSSProperties}>
+              <div className="kpi">
+                <span className="v">{hs.data ? compact(hs.data.total) : "–"}</span>
+                <span className="d">Fire detections, {days === 1 ? "1 day" : `${days} days`}</span>
+              </div>
+              <div className="kpi">
+                <span className="v">{cal.data ? cal.data.years.complete.length : history ? "–" : "0"}</span>
+                <span className="d">Years of record</span>
+              </div>
+              <div className="kpi">
+                <span className="v">{compact(areaKm2(aoi.ring))}<small>km²</small></span>
+                <span className="d">Area selected</span>
+              </div>
             </div>
           </section>
         </div>
-      </div>
 
-      <div className="fx-row3">
-        <a className="fx-action" href={href("forecast")}>
-          <span className="ico"><TrendingUp size={28} /></span>
-          <div><b>View forecast</b><span>See where fire activity may increase.</span></div><ChevronRight className="chev" />
-        </a>
-        <a className="fx-action" href={href("analysis")}>
-          <span className="ico"><BarChart3 size={28} /></span>
-          <div><b>See full analysis</b><span>Harmonization, trends, anomalies and seasons.</span></div><ChevronRight className="chev" />
-        </a>
-        <a className="fx-action" href={href("map")}>
-          <span className="ico"><MapIcon size={28} /></span>
-          <div><b>Explore map</b><span>Interact with satellite data and hotspots.</span></div><ChevronRight className="chev" />
-        </a>
-      </div>
+        {[
+          { r: "forecast" as const, icon: TrendingUp, t: "Forecast", d: "Where burning may rise in the next 3 months" },
+          { r: "map" as const, icon: MapIcon, t: "Map", d: "Explore every detection in your area and dates" },
+          { r: "analysis" as const, icon: ChartColumn, t: "Analysis", d: "Harmonization, seasons and anomalies" },
+        ].map(({ r, icon: Icon, t, d }) => (
+          <a key={r} href={href(r)} className="card hover c4 row" style={{ flexWrap: "nowrap" }}>
+            <Icon size={18} color="var(--ember)" />
+            <div style={{ minWidth: 0 }}><b style={{ fontWeight: 600 }}>{t}</b><div className="faint" style={{ fontSize: 12.5 }}>{d}</div></div>
+            <span className="spacer" /><ArrowRight size={16} className="faint" />
+          </a>
+        ))}
 
-      {(!session || session.role === "guest") && (
-        <div className="fx-panel fx-banner guest">
-          <Users size={26} color="var(--fx-orange-2)" />
-          <span><b>Guest access:</b> explore fire activity, maps, forecasts, and key insights without signing in.</span>
-        </div>
-      )}
-    </AppShell>
+        {(!session || session.role === "guest") && (
+          <div className="ds-banner c12">
+            <span>You're exploring as a guest. Sign in to save your area, register a kit and get alerts.</span>
+            <span className="spacer" />
+            <a className="btn sm primary" href={href("landing")}><LogIn /> Sign in</a>
+          </div>
+        )}
+        {hs.data && hs.data.total > hs.data.returned && (
+          <p className="faint c12" style={{ fontSize: 12 }}>Map shows a sample of {nf.format(hs.data.returned)} of {nf.format(hs.data.total)} detections for speed.</p>
+        )}
+      </div>
+    </Shell>
   );
 }

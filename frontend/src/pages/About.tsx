@@ -1,13 +1,13 @@
 import { MethodCard } from "../components/Cards";
-import { AppShell, PageTitle } from "../layout/AppShell";
+import { Shell } from "../layout/Shell";
 import { useApp, useCalendar } from "../state";
 
 export default function About() {
-  const { region } = useApp();
-  const cal = useCalendar(region.bbox);
+  const { aoi } = useApp();
+  const cal = useCalendar(aoi.bbox);
   return (
-    <AppShell route="about">
-      <PageTitle title="About Flarelet" subtitle="NASA Space Apps Challenge 2026 · Team Aphelion Flux Overdrive" />
+    <Shell route="about" title="About Flarelet">
+      <p className="muted">NASA Space Apps Challenge 2026 · Team Aphelion Flux Overdrive</p>
       <section className="fx-panel" style={{ lineHeight: 1.6, color: "var(--fx-text-2)" }}>
         <p style={{ marginTop: 0 }}>
           Satellites have tracked active-fire hotspots for more than two decades, but the record is split across
@@ -21,6 +21,6 @@ export default function About() {
         </p>
       </section>
       <div className="fx-panel"><MethodCard res={cal.data} /></div>
-    </AppShell>
+    </Shell>
   );
 }

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import {
   ArrowRight, CloudUpload, Flame, MapPin, QrCode, ScanLine, Shield, Siren, Sun, TrendingUp, Users, Wifi, Layers,
 } from "lucide-react";
-import { AppShell, PageTitle } from "../layout/AppShell";
+import { Shell } from "../layout/Shell";
 import { authMessage } from "../firebase";
 import { REGIONS, go, href, useApp, type Kit } from "../state";
 
@@ -58,19 +58,19 @@ export default function RegisterKit() {
 
   if (authReady && !session?.uid) {
     return (
-      <AppShell route="kit-register">
+      <Shell route="kit-register" title="Pair a kit">
         <div className="mn-card" style={{ maxWidth: 440 }}>
           <h2>Sign in to register a kit</h2>
           <p>Kits are linked to your account so their alerts and readings follow you.</p>
           <a className="mn-btn primary" href={href("landing")}>Sign in or create an account</a>
         </div>
-      </AppShell>
+      </Shell>
     );
   }
 
   return (
-    <AppShell route="kit-register">
-      <PageTitle title="Register your Flarelet Kit" subtitle="Connect your physical Flarelet monitoring kit to your account in three simple steps." />
+    <Shell route="kit-register" title="Pair a kit">
+      <p className="muted">Connect your Flarelet monitoring kit to your account in three steps.</p>
       <div className="fx-steps">
         <div className={verified ? "done" : "on"}><i>1</i><b>Scan QR code</b><span>Scan or enter the kit's code</span></div>
         <div className={verified ? "done" : ""}><i>2</i><b>Verify device</b><span>Confirm the kit details</span></div>
@@ -161,6 +161,6 @@ export default function RegisterKit() {
           {saveError && <p style={{ color: "var(--red)", marginTop: 8 }}>{saveError}</p>}
         </section>
       </form>
-    </AppShell>
+    </Shell>
   );
 }

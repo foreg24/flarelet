@@ -1,0 +1,78 @@
+/* ---------- tokens: dark is the default look ---------- */
+:root {
+  color-scheme: dark;
+  --page: #07090d;
+  --surface: #10131a;
+  --surface-2: #161a23;
+  --surface-3: #1e2330;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --text: #f3f4f6;
+  --text-2: #b4b9c4;
+  --muted: #7d8492;
+  --grid: #222734;
+  --axis: #2e3442;
+  --accent: #f26b1d;
+  --accent-2: #ff9447;
+  --accent-soft: rgba(242, 107, 29, 0.14);
+  --on-accent: #ffffff;
+
+  /* categorical: fixed slots */
+  --series-modis: #3987e5;
+  --series-viirs: #f26b1d;
+  --series-harm: #1baf7a;
+
+  /* sequential "semantic heat" (fire): near zero recedes into the surface */
+  --seq-0: #1d1613; --seq-1: #3d1b10; --seq-2: #6e2510; --seq-3: #b33a0f;
+  --seq-4: #f26b1d; --seq-5: #ffa94d; --seq-6: #ffe3a3;
+
+  /* diverging blue <-> red, neutral midpoint */
+  --div-0: #9ec5f4; --div-1: #3987e5; --div-2: #1f4f8a; --div-3: #2a2f3a;
+  --div-4: #8a2e2d; --div-5: #e66767; --div-6: #f4a9a9;
+
+  /* hotspot intensity (FRP) */
+  --int-low: #fcc419; --int-med: #f76707; --int-high: #e03131;
+
+  /* status (always with icon + label) */
+  --status-critical: #e03131;
+  --status-serious: #f76707;
+  --status-good: #2fb344;
+
+  --radius: 14px;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px rgba(0, 0, 0, 0.35);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --page: #f3f2ef;
+  --surface: #ffffff;
+  --surface-2: #f7f6f3;
+  --surface-3: #eceae5;
+  --border: rgba(11, 11, 11, 0.09);
+  --border-strong: rgba(11, 11, 11, 0.16);
+  --text: #111317;
+  --text-2: #4b505a;
+  --muted: #7d828c;
+  --grid: #e6e4de;
+  --axis: #cfccc3;
+  --accent: #e8590c;
+  --accent-2: #f76707;
+  --accent-soft: rgba(232, 89, 12, 0.1);
+  --series-modis: #2a78d6;
+  --series-viirs: #eb6834;
+  --series-harm: #1baf7a;
+  --seq-0: #fff4e6; --seq-1: #ffd8a8; --seq-2: #ffa94d; --seq-3: #f76707;
+  --seq-4: #d9480f; --seq-5: #a52a0a; --seq-6: #6b1a05;
+  --div-0: #104281; --div-1: #5598e7; --div-2: #b7d3f6; --div-3: #f0efec;
+  --div-4: #f5bcbb; --div-5: #e34948; --div-6: #9c2424;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--page); color: var(--text); }
+body { font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+button, select, input { font: inherit; color: inherit; }
+a { color: var(--accent); }
+svg { flex-shrink: 0; }
+

@@ -1,0 +1,14 @@
+{
+  "name": "Flarelet · Wildfire intelligence",
+  "short_name": "Flarelet",
+  "description": "Better data. Safer tomorrow.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B0B0C",
+  "theme_color": "#0B0B0C",
+  "icons": [
+    { "src": "/brand/app_icon_oscuro.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/app_icon_naranja.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/brand/isotipo_naranja.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

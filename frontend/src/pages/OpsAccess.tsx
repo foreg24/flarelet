@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Siren } from "lucide-react";
-import { Logo } from "../layout/AppShell";
+import { Brand as Logo } from "../layout/Shell";
 import { loadProfile, signIn as fbSignIn, signOut } from "../account";
 import { authMessage } from "../firebase";
 import { getOrg, registerOrg } from "../orgs";
@@ -31,7 +31,7 @@ export default function OpsAccess() {
       const [profile, org] = await Promise.all([loadProfile(user), getOrg(user.uid)]);
       if (profile.role !== "emergency" || !org) { await signOut(); throw new Error("This account is not an emergency organisation. Register it here first."); }
       if (org.status === "suspended") { await signOut(); throw new Error("This organisation's access is suspended. Contact the Flarelet team."); }
-      go("emergency");
+      go("ops");
     } catch (err) { setError(authMessage(err)); } finally { setBusy(false); }
   };
 
@@ -41,16 +41,16 @@ export default function OpsAccess() {
     try {
       await registerOrg(f, pw);
       await refreshSession();
-      go("emergency");
+      go("ops");
     } catch (err) { setError(authMessage(err)); } finally { setBusy(false); }
   };
 
   const ok = f.name && f.country && f.contact && f.email.includes("@") && f.registration && pw.length >= 6 && agree && !busy;
 
   return (
-    <div className="mn-landing">
-      <header className="mn-landing-nav"><Logo /><span className="mn-spacer" /><a className="mn-btn" href="#/">Back</a></header>
-      <section className="mn-section" style={{ maxWidth: 760 }}>
+    <div className="ld">
+      <header className="ld-nav"><Logo /><span className="spacer" /><a className="mn-btn" href="#/">Back</a></header>
+      <section className="ld-section" style={{ maxWidth: 760 }}>
         <div className="mn-title" style={{ marginBottom: 24 }}>
           <h1><Siren size={26} style={{ color: "var(--red)", verticalAlign: -3, marginRight: 10 }} />Emergency services</h1>
           <p>Access for fire departments, civil protection and other response organisations. New registrations get access right

@@ -1,18 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Activity, BatteryFull, Bell, ChevronRight, Cpu, Droplets, Info, Layers, MapPin, Mountain, RefreshCw, Settings,
-  ShieldAlert, ShieldCheck, Thermometer, TriangleAlert, Users, Wind, Wrench,
+  BatteryWarning, Bell, CircleCheck, Cpu, MapPin, QrCode, Radio, RefreshCw, Satellite, ShieldAlert, ShieldCheck, WifiOff,
 } from "lucide-react";
 import { EChart, type Option } from "../components/EChart";
-import { RiskMap } from "../components/RiskMap";
-import { AppShell, PageTitle } from "../layout/AppShell";
-import { DEMO_KIT, addDaysIso, go, href, useApp, useForecast, useHotspots, useLastDay, type Kit } from "../state";
-import type { BBox, Hotspots } from "../types";
+import { MapView } from "../components/MapView";
 import { longDate } from "../format";
+import { aoiFromBBox, boxAround } from "../geo";
+import { Shell } from "../layout/Shell";
+import { addDaysIso, go, href, useApp, useForecast, useHotspots, type Kit } from "../state";
+import type { Hotspots } from "../types";
 import { nf, riskLevel } from "./common";
 
 const RADIUS_KM = 25;
-const BRIDGE = "http://127.0.0.1:8765/metrics"; // optional local bridge (kit-flarelet/pc_bridge.py)
 
 function kmBetween(lat1: number, lon1: number, lat2: number, lon2: number) {
   const r = Math.PI / 180;
@@ -20,195 +19,158 @@ function kmBetween(lat1: number, lon1: number, lat2: number, lon2: number) {
   return 12742 * Math.asin(Math.sqrt(a));
 }
 
-function around(k: Kit, km: number): BBox {
-  const dLat = km / 110.57;
-  const dLon = km / (111.32 * Math.cos((k.lat * Math.PI) / 180));
-  return [+(k.lon - dLon).toFixed(3), +(k.lat - dLat).toFixed(3), +(k.lon + dLon).toFixed(3), +(k.lat + dLat).toFixed(3)];
-}
-
-interface Readings { temp: number; hum: number; pm: number; wind: number; dry: string; battery: number; source: string }
-
-/** Simulated field readings (smooth daily cycle + noise); CPU load from the local bridge when it runs. */
-function useReadings(): Readings {
-  const [tick, setTick] = useState(0);
-  const [bridge, setBridge] = useState<{ cpu: number | null; temp: number | null; battery: number | null } | null>(null);
-  useEffect(() => {
-    const id = window.setInterval(() => setTick((t) => t + 1), 5000);
-    return () => window.clearInterval(id);
-  }, []);
-  useEffect(() => {
-    const ctrl = new AbortController();
-    const to = window.setTimeout(() => ctrl.abort(), 1200);
-    fetch(BRIDGE, { signal: ctrl.signal, cache: "no-store" }).then((r) => r.json()).then(setBridge).catch(() => setBridge(null))
-      .finally(() => window.clearTimeout(to));
-    return () => ctrl.abort();
-  }, [tick]);
-  const h = new Date().getHours() + new Date().getMinutes() / 60;
-  const day = Math.sin(((h - 9) / 24) * 2 * Math.PI);
-  const noise = (k: number) => Math.sin(tick * 1.7 + k) * 0.5;
-  const temp = bridge?.temp ?? 27 + 6 * day + noise(1);
-  const hum = 58 - 18 * day + 2 * noise(2);
-  return {
-    temp, hum,
-    pm: Math.max(2, 9 + 4 * noise(3) + (bridge?.cpu ?? 0) / 5),
-    wind: 11 + 4 * noise(4),
-    dry: hum < 45 ? "High" : hum < 60 ? "Moderate" : "Low",
-    battery: bridge?.battery ?? 87,
-    source: bridge ? "Local bridge (pc_bridge.py)" : "Simulated (prototype kit)",
-  };
-}
-
-function activityOption(days: string[], counts: number[]): Option {
-  return {
-    grid: { left: 40, right: 12, top: 12, bottom: 28 },
-    tooltip: { trigger: "axis", backgroundColor: "#141925", borderColor: "#2a3040", textStyle: { color: "#eee" } },
-    xAxis: { type: "category", data: days.map((d) => longDate(d).replace(/ \d{4}$/, "")), axisLabel: { color: "#7f8796", interval: 6 },
-      axisTick: { show: false }, axisLine: { lineStyle: { color: "#2a3040" } } },
-    yAxis: { type: "value", minInterval: 1, name: "hotspots", nameTextStyle: { color: "#7f8796" }, axisLabel: { color: "#7f8796" },
-      splitLine: { lineStyle: { color: "#1c2130" } } },
-    series: [{ type: "line", data: counts, smooth: true, showSymbol: false, lineStyle: { color: "#ff7a1a", width: 2.4 },
-      areaStyle: { color: { type: "linear", x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: "rgba(255,122,26,0.45)" }, { offset: 1, color: "rgba(255,122,26,0)" }] } } }],
-  };
-}
-
 function dailyCounts(h: Hotspots | null, k: Kit, end: string, days: number) {
   const dates = Array.from({ length: days }, (_, i) => addDaysIso(end, i - days + 1));
   const n = new Map(dates.map((d) => [d, 0]));
-  for (const [lon, lat, date] of h?.points ?? []) {
-    if (n.has(date) && kmBetween(k.lat, k.lon, lat, lon) <= RADIUS_KM) n.set(date, n.get(date)! + 1);
-  }
+  for (const [lon, lat, date] of h?.points ?? []) if (n.has(date) && kmBetween(k.lat, k.lon, lat, lon) <= RADIUS_KM) n.set(date, n.get(date)! + 1);
   return { dates, counts: dates.map((d) => n.get(d)!) };
 }
 
-export default function KitPage() {
-  const { kit: saved, session, authReady } = useApp();
-  const kit = saved ?? DEMO_KIT;
-  useEffect(() => { if (authReady && session?.role === "emergency") go("emergency"); }, [authReady, session]);
-  const last = useLastDay();
-  const [span, setSpan] = useState(30);
-  const box = useMemo(() => around(kit, RADIUS_KM + 5), [kit]);
-  const hs = useHotspots(box, addDaysIso(last, -29), last, 5000);
-  const fc = useForecast(useMemo(() => around(kit, 40), [kit]));
-  const r = useReadings();
+function activityOption(dates: string[], counts: number[], dark: boolean): Option {
+  const axis = dark ? "#71717A" : "#8A8A92", grid = dark ? "#222" : "#E7E5E1";
+  return {
+    grid: { left: 32, right: 8, top: 10, bottom: 24 },
+    tooltip: { trigger: "axis", backgroundColor: dark ? "#19191C" : "#fff", borderColor: grid, textStyle: { color: dark ? "#F5F5F5" : "#121214", fontFamily: "Geist Mono" } },
+    xAxis: { type: "category", data: dates.map((d) => longDate(d).replace(/ \d{4}$/, "")), axisLabel: { color: axis, interval: 6, fontFamily: "Geist Mono", fontSize: 10 },
+      axisTick: { show: false }, axisLine: { lineStyle: { color: grid } } },
+    yAxis: { type: "value", minInterval: 1, axisLabel: { color: axis, fontFamily: "Geist Mono", fontSize: 10 }, splitLine: { lineStyle: { color: grid } } },
+    series: [{ type: "bar", data: counts, itemStyle: { color: "#FF6A1A", borderRadius: [3, 3, 0, 0] }, barMaxWidth: 10 }],
+  };
+}
 
-  const { dates, counts } = useMemo(() => dailyCounts(hs.data, kit, last, 30), [hs.data, kit, last]);
-  const recent = counts.slice(-span);
+function Onboarding() {
+  const { session } = useApp();
+  return (
+    <div className="g12">
+      <section className="card c7" style={{ padding: 28 }}>
+        <span className="pill ember"><span className="dot" />No kit linked yet</span>
+        <h2 style={{ fontSize: 26, marginTop: 14 }}>Pair your Flarelet Kit</h2>
+        <p className="muted" style={{ marginTop: 8, fontSize: 14, lineHeight: 1.6, maxWidth: 520 }}>
+          The kit is a solar-powered field node. Once paired, this page shows its connection, battery and ground readings next to the
+          satellite picture of the area around it.
+        </p>
+        <ol className="muted" style={{ marginTop: 18, paddingLeft: 18, lineHeight: 2, fontSize: 13.5 }}>
+          <li><b style={{ color: "var(--text)" }}>Scan the QR code</b> on the kit, or type its code.</li>
+          <li><b style={{ color: "var(--text)" }}>Verify the device</b> details.</li>
+          <li><b style={{ color: "var(--text)" }}>Choose the area</b> it watches and your alerts.</li>
+        </ol>
+        <div className="row" style={{ marginTop: 20 }}>
+          {session?.uid ? <a className="btn primary lg" href={href("kit-register")}><QrCode /> Pair a kit</a>
+            : <a className="btn primary lg" href={href("landing")}>Sign in to pair a kit</a>}
+          <a className="btn lg ghost" href={href("about")}>How it works</a>
+        </div>
+      </section>
+      <section className="card flush c5" style={{ minHeight: 320 }}>
+        <iframe className="fx-iframe" src={`${import.meta.env.BASE_URL}kit/flarelet-kit-3d.html`} title="Flarelet kit 3D preview" loading="lazy" style={{ minHeight: 320 }} />
+      </section>
+    </div>
+  );
+}
+
+export default function KitPage() {
+  const { kit, session, authReady, coverage, theme, setKit } = useApp();
+  useEffect(() => { if (authReady && session?.role === "emergency") go("ops"); }, [authReady, session]);
+  const box = useMemo(() => (kit ? boxAround(kit.lon, kit.lat, RADIUS_KM + 5) : null), [kit]);
+  const kitAoi = useMemo(() => (kit ? aoiFromBBox(`kit-${kit.id}`, kit.nickname, "preset", boxAround(kit.lon, kit.lat, RADIUS_KM * 1.6)) : null), [kit]);
+  const hs = useHotspots(box, addDaysIso(coverage.last, -29), coverage.last, 5000);
+  const fc = useForecast(kit ? boxAround(kit.lon, kit.lat, 40) : null);
+  const [span, setSpan] = useState(30);
+  const [saving, setSaving] = useState(false);
+
+  const { dates, counts } = useMemo(() => (kit ? dailyCounts(hs.data, kit, coverage.last, 30) : { dates: [], counts: [] }), [hs.data, kit, coverage.last]);
+  if (!kit) return <Shell route="kit" title="My Kit"><Onboarding /></Shell>;
+
   const last24 = counts[counts.length - 1] ?? 0;
   const last7 = counts.slice(-7).reduce((a, b) => a + b, 0);
+  const total = counts.reduce((a, b) => a + b, 0);
   const p = fc.data?.horizons[0]?.p_above;
   const risk = last24 > 0 ? "alert" : last7 > 3 || (p ?? 0) >= 0.6 ? "watch" : "normal";
-
-  const history = useMemo(() => {
-    const items = dates.map((d, i) => ({ d, n: counts[i] })).filter((x) => x.n > 0).reverse().slice(0, 3)
-      .map((x) => ({ icon: TriangleAlert, warn: true, title: `Fire activity: ${x.n} hotspot${x.n > 1 ? "s" : ""} within ${RADIUS_KM} km`, text: "Satellite detections (NASA FIRMS) in your monitored area.", when: longDate(x.d) }));
-    items.push({ icon: Info, warn: false, title: "Kit sync completed", text: "Readings uploaded to your account (simulated).", when: "Today" });
-    return items.slice(0, 3);
-  }, [dates, counts]);
+  const history = dates.map((d, i) => ({ d, n: counts[i] })).filter((x) => x.n > 0).reverse().slice(0, 5);
+  const toggleAlert = async (k: keyof Kit["alerts"]) => { setSaving(true); try { await setKit({ ...kit, alerts: { ...kit.alerts, [k]: !kit.alerts[k] } }); } finally { setSaving(false); } };
 
   return (
-    <AppShell route="kit">
-      <PageTitle title="My Flarelet Kit" subtitle="Your personal wildfire monitoring kit: live data, local risk, and alerts for your area." />
-      {!saved && (
-        <div className="fx-panel" style={{ padding: "12px 16px", fontSize: 14, color: "var(--text-2)" }}>
-          This is a demo kit. <a className="fx-link" href={href(session?.uid ? "kit-register" : "landing")}>{session?.uid ? "Register your kit" : "Sign in to register yours"}</a>
-        </div>
-      )}
-
-      <section className="fx-panel fx-kitbar">
-        <div><Layers size={34} /><div><b style={{ fontSize: 22 }}>{kit.nickname}</b><span>Flarelet Kit v2 · {kit.id}</span></div></div>
-        <div><i style={{ width: 12, height: 12, borderRadius: "50%", background: "#3ddc74", boxShadow: "0 0 10px #3ddc74" }} />
-          <div><b style={{ color: "#3ddc74" }}>Connected</b><span>{r.source}</span></div></div>
-        <div><BatteryFull size={28} color="#3ddc74" /><div><b>{Math.round(r.battery)}%</b><span>Solar charging</span></div></div>
-        <div><RefreshCw size={26} /><div><b>Last sync</b><span>{new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span></div></div>
-        <div><MapPin size={26} /><div><b>Monitored region</b><span>{kit.areaName} (≈ {RADIUS_KM} km)</span></div></div>
+    <Shell route="kit" title="My Kit" actions={<span className="mono faint">{kit.id}</span>}>
+      <section className="card row" style={{ gap: 24 }}>
+        <div className="row" style={{ flexWrap: "nowrap" }}><Cpu size={20} className="faint" /><div><b>{kit.nickname}</b><div className="faint" style={{ fontSize: 12 }}>Flarelet Kit · registered {kit.registered}</div></div></div>
+        <span className="pill"><WifiOff size={12} /> Never connected</span>
+        <span className="row faint" style={{ fontSize: 12.5 }}><BatteryWarning size={15} /> Battery: no data</span>
+        <span className="row faint" style={{ fontSize: 12.5 }}><RefreshCw size={15} /> Last sync: —</span>
+        <span className="spacer" />
+        <span className="row faint" style={{ fontSize: 12.5 }}><MapPin size={15} /> {kit.areaName} · {RADIUS_KM} km</span>
       </section>
 
-      <div className="fx-row3">
-        <section className="fx-panel" style={{ padding: 0, overflow: "hidden", minHeight: 280 }}>
-          <iframe className="fx-iframe" src={`${import.meta.env.BASE_URL}kit/flarelet-kit-3d.html`} title="Flarelet kit 3D viewer" loading="lazy" />
-        </section>
-        <section className={`fx-panel ${risk === "alert" ? "alert" : risk === "watch" ? "warn" : "good"}`}>
-          <h2>Local Risk Status</h2>
-          <div className="fx-status" style={{ marginTop: 18 }}>
-            {risk === "normal" ? <ShieldCheck size={64} color="#3ddc74" /> : <ShieldAlert size={64} color={risk === "alert" ? "#ff4d4d" : "#ffb02e"} />}
-            <div>
-              <b style={{ color: risk === "alert" ? "#ff6b6b" : risk === "watch" ? "#ffb02e" : "#3ddc74" }}>
-                {risk === "alert" ? "Fire nearby" : risk === "watch" ? "Watch" : "Normal"}
-              </b>
-              <p style={{ margin: "6px 0 0", color: "var(--fx-text-2)" }}>
-                {last24 > 0 ? `${last24} satellite hotspot${last24 > 1 ? "s" : ""} within ${RADIUS_KM} km on ${last}.`
-                  : `${last7} hotspot${last7 === 1 ? "" : "s"} within ${RADIUS_KM} km in the last 7 days.`}
-                {p != null && ` Next month: ${riskLevel(p).label.toLowerCase()} risk (${Math.round(p * 100)}% chance above normal).`}
-              </p>
-            </div>
+      <div className="g12">
+        <section className="card c4">
+          <div className="card-h"><Satellite size={16} className="faint" /><h3>Local status</h3><span className="sub">from satellites</span></div>
+          <div className="status">
+            {risk === "normal" ? <ShieldCheck size={22} color="var(--success)" /> : <ShieldAlert size={22} color={risk === "alert" ? "var(--danger)" : "var(--warning)"} />}
+            <b>{risk === "alert" ? "Fire nearby" : risk === "watch" ? "Watch" : "Normal"}</b>
           </div>
+          <p className="muted" style={{ marginTop: 8, fontSize: 13 }}>
+            {hs.loading ? "Checking detections…" : last24 > 0 ? `${last24} detection${last24 > 1 ? "s" : ""} within ${RADIUS_KM} km on ${coverage.last}.`
+              : `${last7} detection${last7 === 1 ? "" : "s"} within ${RADIUS_KM} km in the last 7 days.`}
+            {p != null && ` Next month: ${riskLevel(p).label.toLowerCase()} risk (${Math.round(p * 100)}% chance above normal).`}
+          </p>
         </section>
-        <section className="fx-panel">
-          <div className="fx-panel-head"><h2>Live Readings</h2><span className="fx-tag demo">{r.source.startsWith("Local") ? "Bridge" : "Simulated"}</span></div>
-          <div className="fx-readings" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
-            <div><Thermometer size={22} /><b>{r.temp.toFixed(1)} °C</b><span>Temperature</span></div>
-            <div><Droplets size={22} /><b>{Math.round(r.hum)} %</b><span>Humidity</span></div>
-            <div><Activity size={22} /><b>{Math.round(r.pm)} µg/m³</b><span>PM2.5 (smoke)</span></div>
-            <div><Wind size={22} /><b>{Math.round(r.wind)} km/h</b><span>Wind (NW)</span></div>
-            <div><Mountain size={22} /><b>{r.dry}</b><span>Ground dryness</span></div>
-            <div><Cpu size={22} /><b>v2.4.1</b><span>Firmware</span></div>
-          </div>
-        </section>
-      </div>
 
-      <div className="fx-row2">
-        <section className="fx-panel">
-          <div className="fx-panel-head">
-            <h2>Local Activity <small>(satellite hotspots within {RADIUS_KM} km)</small></h2>
-            <div style={{ display: "flex", gap: 6 }}>
-              {[7, 30].map((d) => <button key={d} className={span === d ? "fx-btn small" : "fx-chip"} onClick={() => setSpan(d)}>{d}D</button>)}
-            </div>
-          </div>
-          <EChart option={activityOption(dates.slice(-span), recent)} height={230} ariaLabel="Daily hotspots near the kit" />
-        </section>
-        <section className="fx-panel">
-          <div className="fx-panel-head"><h2><Bell size={22} color="var(--fx-orange-2)" /> Alerts &amp; History</h2></div>
-          <div className="fx-list">
-            {history.map((x) => (
-              <div key={x.title + x.when}>
-                <x.icon size={22} color={x.warn ? "#ff6b6b" : "var(--fx-orange-2)"} />
-                <div className="t"><b style={{ color: x.warn ? "#ff8a6b" : undefined }}>{x.title}</b><span>{x.text}</span></div>
-                <span className="fx-muted">{x.when}</span>
-              </div>
-            ))}
+        <section className="card c4">
+          <div className="card-h"><Radio size={16} className="faint" /><h3>Kit readings</h3><span className="sub">from the device</span></div>
+          <div className="empty" style={{ padding: "12px 0" }}>
+            <WifiOff />
+            <b>No readings received yet</b>
+            Temperature, humidity, smoke and wind appear here once the kit connects and uploads its first measurement.
           </div>
         </section>
-      </div>
 
-      <div className="fx-row3">
-        <section className="fx-panel">
-          <div className="fx-panel-head"><h2><MapPin size={22} color="var(--fx-orange-2)" /> Monitored Region</h2><span className="fx-muted">{kit.areaName}</span></div>
-          <RiskMap bbox={around(kit, RADIUS_KM * 1.6)} hotspots={hs.data} circle={{ lon: kit.lon, lat: kit.lat, km: RADIUS_KM }} interactive={false} padding={8} className="mini" />
-          <table className="fx-table" style={{ marginTop: 8 }}>
-            <tbody>
-              <tr><td>Radius</td><td>≈ {RADIUS_KM} km</td></tr>
-              <tr><td>Location</td><td>{kit.lat.toFixed(3)}°, {kit.lon.toFixed(3)}°</td></tr>
-              <tr><td>Hotspots, last 30 days</td><td>{hs.data ? nf.format(counts.reduce((a, b) => a + b, 0)) : "…"}</td></tr>
-            </tbody>
-          </table>
-        </section>
-        <section className="fx-panel">
-          <div className="fx-panel-head"><h2><Users size={22} color="var(--fx-orange-2)" /> Linked Accounts</h2><span className="fx-tag demo">Demo</span></div>
-          <div className="fx-list">
-            <div><Users size={22} /><div className="t"><b>You (owner)</b><span>{kit.email}</span></div><span className="fx-pill normal">Full access</span></div>
-            <div><Users size={22} /><div className="t"><b>Family / team</b><span>Share alerts with up to 5 people</span></div><span className="fx-pill elevated">Invite</span></div>
+        <section className="card c4">
+          <div className="card-h"><Bell size={16} className="faint" /><h3>Alerts</h3>{saving && <span className="spinner" />}</div>
+          <div className="stack" style={{ gap: 10 }}>
+            <label className="check"><input type="checkbox" checked={kit.alerts.fire} onChange={() => toggleAlert("fire")} /> Fire detected within {RADIUS_KM} km</label>
+            <label className="check"><input type="checkbox" checked={kit.alerts.high} onChange={() => toggleAlert("high")} /> High-risk forecast for the area</label>
+            <label className="check"><input type="checkbox" checked={kit.alerts.system} onChange={() => toggleAlert("system")} /> Kit status (offline, low battery)</label>
           </div>
+          <p className="faint" style={{ fontSize: 12, marginTop: 10 }}>Shown in your notifications. Email delivery is not enabled yet.</p>
         </section>
-        <section className="fx-panel">
-          <div className="fx-panel-head"><h2><Settings size={22} color="var(--fx-orange-2)" /> Device Management</h2></div>
-          <p className="sub">Configure your kit, update settings, and maintain your monitoring coverage.</p>
-          <a className="fx-btn" style={{ width: "100%" }} href={href("kit-register")}>Register or replace a kit <ChevronRight size={18} /></a>
-          <div className="fx-list" style={{ marginTop: 10 }}>
-            <div><RefreshCw size={18} /><div className="t"><b>Firmware v2.4.1</b><span>Up to date</span></div></div>
-            <div><Wrench size={18} /><div className="t"><b>Alerts</b><span>{[kit.alerts.fire && "fire detection", kit.alerts.high && "high activity", kit.alerts.system && "system status"].filter(Boolean).join(", ") || "none"}</span></div></div>
+
+        <section className="card c8">
+          <div className="card-h">
+            <h3>Local fire activity</h3><span className="sub">satellite detections within {RADIUS_KM} km</span><span className="spacer" />
+            <div className="seg">{[7, 30].map((d) => <button key={d} aria-pressed={span === d} onClick={() => setSpan(d)}>{d}D</button>)}</div>
+          </div>
+          <EChart option={activityOption(dates.slice(-span), counts.slice(-span), theme === "dark")} height={220} ariaLabel="Daily detections near the kit" />
+        </section>
+
+        <section className="card c4">
+          <div className="card-h"><h3>History</h3><span className="sub">last 30 days</span></div>
+          {history.length === 0 ? <div className="empty" style={{ padding: "12px 0" }}><CircleCheck /><b>No detections near the kit</b></div> : (
+            <div className="list">
+              {history.map((x) => (
+                <div key={x.d}><span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--danger)", flexShrink: 0 }} />
+                  <div className="t"><b>{x.n} detection{x.n > 1 ? "s" : ""} nearby</b><span className="mono">{x.d}</span></div></div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <div className="c8">
+          <MapView aoi={kitAoi!} onAoiChange={() => {}} hotspots={hs.data} circle={{ lon: kit.lon, lat: kit.lat, km: RADIUS_KM }} tools="nav" clipToAoi={false}>
+            <div className="map-ov tl mcard"><b>Monitoring area</b><br /><span className="mono">{kit.lat.toFixed(3)}, {kit.lon.toFixed(3)}</span> · {RADIUS_KM} km</div>
+          </MapView>
+        </div>
+        <section className="card c4">
+          <div className="card-h"><h3>Device</h3></div>
+          <table className="table"><tbody>
+            <tr><td>Kit code</td><td className="r mono">{kit.id}</td></tr>
+            <tr><td>Use</td><td className="r">{kit.useCase}</td></tr>
+            <tr><td>Owner</td><td className="r">{kit.owner}</td></tr>
+            <tr><td>Detections (30 d)</td><td className="r mono">{hs.data ? nf.format(total) : "…"}</td></tr>
+          </tbody></table>
+          <div className="row" style={{ marginTop: 14 }}>
+            <a className="btn sm" href={href("kit-register")}>Replace kit</a>
+            <button className="btn sm danger" onClick={() => { if (confirm("Unlink this kit from your account?")) setKit(null); }}>Unlink</button>
           </div>
         </section>
       </div>
-    </AppShell>
+    </Shell>
   );
 }

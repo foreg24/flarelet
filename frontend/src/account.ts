@@ -6,7 +6,7 @@ import {
   GoogleAuthProvider, createUserWithEmailAndPassword, signInWithPopup, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword,
   signOut as fbSignOut, updateProfile, type User,
 } from "firebase/auth";
-import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from "firebase/firestore";
 import { auth, db } from "./firebase";
 import type { Kit } from "./state";
 
@@ -56,6 +56,8 @@ export async function myKits(uid: string): Promise<Kit[]> {
   const snap = await getDocs(query(collection(db, "kits"), where("ownerUid", "==", uid)));
   return snap.docs.map((d) => d.data() as Kit);
 }
+
+export const deleteKit = (code: string) => deleteDoc(doc(db, "kits", code));
 
 export async function saveKit(uid: string, kit: Kit): Promise<void> {
   await setDoc(doc(db, "kits", kit.id), { ...kit, ownerUid: uid, updated: serverTimestamp() });
