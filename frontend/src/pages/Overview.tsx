@@ -82,7 +82,7 @@ export default function Overview() {
 
         <div className="c8 g12" style={{ gap: 16 }}>
           <section className="card c4 row" style={{ flexWrap: "nowrap", gap: 14 }}>
-            <Flame size={22} color="var(--ember)" />
+            <span className="ico"><Flame /></span>
             <div className="kpi">
               <span className="v">{hs.data ? compact(hs.data.total) : "–"}</span>
               <span className="d">Hotspots (last {days === 1 ? "day" : `${days} days`})</span>
@@ -90,14 +90,14 @@ export default function Overview() {
             </div>
           </section>
           <section className="card c4 row" style={{ flexWrap: "nowrap", gap: 14 }}>
-            <CalendarDays size={22} color="var(--ember)" />
+            <span className="ico"><CalendarDays /></span>
             <div className="kpi">
               <span className="v">{cal.data ? cal.data.years.complete.length : history ? "–" : "0"}</span>
               <span className="d">Years of data{firstYear ? ` (${firstYear}–${lastYear})` : ""}</span>
             </div>
           </section>
           <section className="card c4 row" style={{ flexWrap: "nowrap", gap: 14 }}>
-            <Layers size={22} color="var(--ember)" />
+            <span className="ico"><Layers /></span>
             <div className="kpi">
               <span className="v">{compact(areaKm2(aoi.ring))}<small>km²</small></span>
               <span className="d">Area analyzed</span>

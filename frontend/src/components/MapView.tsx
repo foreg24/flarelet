@@ -138,10 +138,14 @@ export function MapView(p: Props) {
     layer({ id: "aoi-fill", type: "fill", source: "aoi", paint: { "fill-color": "#FF6A1A", "fill-opacity": 0.05 } });
     layer({ id: "aoi-line", type: "line", source: "aoi", paint: { "line-color": "#FF6A1A", "line-width": 1.6, "line-dasharray": [3, 2] } });
     layer({ id: "draft-line", type: "line", source: "draft", paint: { "line-color": "#FFFFFF", "line-width": 1.5, "line-dasharray": [1, 1.5] } });
+    layer({ id: "fires-glow", type: "circle", source: "fires", paint: {
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 2, 4, 6, 7, 10, 12, 13, 16],
+      "circle-color": ["step", ["get", "frp"], ...fireColors(latest.current.safe).flatMap((c, i) => (i ? [i === 1 ? 10 : 50, c] : [c]))] as never,
+      "circle-opacity": 0.45, "circle-blur": 1 } });
     layer({ id: "fires", type: "circle", source: "fires", paint: {
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 2, 1.2, 6, 2.2, 10, 3.6, 13, 5],
       "circle-color": ["step", ["get", "frp"], ...fireColors(latest.current.safe).flatMap((c, i) => (i ? [i === 1 ? 10 : 50, c] : [c]))] as never,
-      "circle-opacity": 0.95, "circle-stroke-color": "rgba(0,0,0,0.35)", "circle-stroke-width": 0.5 } });
+      "circle-opacity": 0.95, "circle-stroke-width": 0 } });
     layer({ id: "handles", type: "circle", source: "handles", paint: {
       "circle-radius": 6, "circle-color": "#FFFFFF", "circle-stroke-color": "#FF6A1A", "circle-stroke-width": 2 } });
   }, [ready]);
@@ -149,7 +153,7 @@ export function MapView(p: Props) {
   const src = (id: string) => map.current?.getSource(id) as GeoJSONSource | undefined;
   useEffect(() => {
     const [lo, mid, hi] = fireColors(safe);
-    if (map.current?.getLayer("fires")) map.current.setPaintProperty("fires", "circle-color", ["step", ["get", "frp"], lo, 10, mid, 50, hi]);
+    if (map.current?.getLayer("fires")) for (const id of ["fires", "fires-glow"]) map.current.setPaintProperty(id, "circle-color", ["step", ["get", "frp"], lo, 10, mid, 50, hi]);
   }, [safe, ready]);
 
   // ----- data -> sources -----

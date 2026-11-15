@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { FireFlow } from "../components/FireFlow";
 import { BellRing, Moon, Radar, Sun, TrendingUp } from "lucide-react";
 import { AuthCard } from "../components/AuthCard";
 import { KitModal } from "../components/KitModal";
@@ -35,6 +36,7 @@ export default function Landing() {
 
   return (
     <div className="ld">
+      <FireFlow />
       <div className="ld-globe" aria-hidden>
         <MapView globe interactive={false} tools="none" camera={{ center: [lon, -8], zoom: 1.85 }} tiles={fc.data?.tiles} hotspots={hs.data} clipToAoi={false} />
       </div>

@@ -394,3 +394,95 @@
 .ds[data-theme="light"][data-contrast="high"] { --text-2: #2A2A30; --text-3: #4A4A52; --line: #B8B6B0; --line-2: #8E8C86; }
 .ds[data-motion="reduce"] *, .ds[data-motion="reduce"] *::before, .ds[data-motion="reduce"] *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 @media (max-width: 900px) { .kit-modal { grid-template-columns: minmax(0, 1fr) !important; max-height: calc(100vh - 24px); overflow: auto !important; } .kit-modal iframe { min-height: 300px !important; } }
+
+/* =====================================================================
+   Mockup skin — warm ambient background, lit surfaces, orange accents
+   ===================================================================== */
+.ds, .ds[data-theme="dark"] {
+  --card-bg: linear-gradient(180deg, #17171A 0%, #121214 100%);
+  --card-bg-hover: linear-gradient(180deg, #1B1B1F 0%, #141417 100%);
+  --card-line: rgba(255, 255, 255, 0.075);
+  --card-hi: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --glow: 0 0 0 1px rgba(255, 106, 26, 0.35), 0 8px 28px rgba(255, 106, 26, 0.12);
+  --ambient: radial-gradient(1200px 600px at 85% -10%, rgba(255, 106, 26, 0.07), transparent 60%),
+             radial-gradient(900px 500px at -10% 110%, rgba(255, 106, 26, 0.04), transparent 60%);
+}
+.ds[data-theme="light"] {
+  --card-bg: linear-gradient(180deg, #FFFFFF 0%, #FBFBFA 100%);
+  --card-bg-hover: linear-gradient(180deg, #FFFFFF 0%, #F6F6F4 100%);
+  --card-line: #E7E5E1;
+  --card-hi: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --glow: 0 0 0 1px rgba(232, 90, 12, 0.35), 0 8px 24px rgba(232, 90, 12, 0.1);
+  --ambient: radial-gradient(1200px 600px at 85% -10%, rgba(232, 90, 12, 0.06), transparent 60%);
+}
+.ds-main { background: var(--ambient), var(--bg); background-attachment: fixed; }
+
+/* cards: lit top edge, soft gradient, crisp hairline */
+.card { background: var(--card-bg); border-color: var(--card-line); border-radius: 12px;
+  box-shadow: var(--card-hi), 0 10px 30px rgba(0, 0, 0, 0.25); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.ds[data-theme="light"] .card { box-shadow: var(--card-hi), 0 1px 2px rgba(16,16,20,.04), 0 8px 24px rgba(16,16,20,.05); }
+.card.hover:hover, a.card:hover { background: var(--card-bg-hover); border-color: rgba(255, 106, 26, 0.35); }
+.card-h h3 { font-size: 14.5px; letter-spacing: -0.01em; }
+.ds .label { letter-spacing: 0.02em; text-transform: none; font-size: 12.5px; font-weight: 600; color: var(--text); }
+
+/* sidebar like the mockup: tinted active pill with an ember hairline */
+.ds-side { background: linear-gradient(180deg, #0F0F11 0%, #0C0C0D 100%); border-right-color: var(--card-line); }
+.ds[data-theme="light"] .ds-side { background: #F3F3F0; }
+.ds-nav a, .ds-nav button { border: 1px solid transparent; }
+.ds-nav a.active { background: linear-gradient(90deg, rgba(255, 106, 26, 0.16), rgba(255, 106, 26, 0.05)); border-color: rgba(255, 106, 26, 0.32); color: var(--text); }
+.ds-nav a.active::before { display: none; }
+.ds-top { background: color-mix(in srgb, var(--bg) 70%, transparent); border-bottom-color: var(--card-line); }
+.ds-top h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.03em; }
+
+/* controls */
+.btn { background: linear-gradient(180deg, #1A1A1D, #141416); border-color: rgba(255, 255, 255, 0.09); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04); }
+.btn:hover { background: linear-gradient(180deg, #202024, #18181B); border-color: rgba(255, 255, 255, 0.16); }
+.ds[data-theme="light"] .btn:not(.primary):not(.ghost):not(.danger) { background: #fff; border-color: var(--line-2); box-shadow: 0 1px 2px rgba(16,16,20,.05); }
+.btn.primary { background: linear-gradient(180deg, #FF8236 0%, #FF6A1A 100%); border-color: #FF7A2E; color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 18px rgba(255, 106, 26, 0.28); }
+.btn.primary:hover { background: linear-gradient(180deg, #FF9150 0%, #FF7426 100%); }
+.btn.ghost { background: transparent; border-color: transparent; box-shadow: none; }
+.btn.danger { border-color: rgba(229, 72, 77, 0.45); background: linear-gradient(180deg, rgba(229, 72, 77, 0.12), rgba(229, 72, 77, 0.05)); }
+.btn.danger:hover { border-color: rgba(229, 72, 77, 0.7); }
+.btn.on { box-shadow: none; }
+.seg { background: linear-gradient(180deg, #161618, #121214); border-color: rgba(255, 255, 255, 0.08); }
+.ds[data-theme="light"] .seg { background: #fff; border-color: var(--line-2); }
+.seg button[aria-pressed="true"], .seg button[aria-selected="true"] { background: linear-gradient(180deg, rgba(255, 106, 26, 0.22), rgba(255, 106, 26, 0.12));
+  color: #FFB58A; box-shadow: inset 0 0 0 1px rgba(255, 106, 26, 0.6); }
+.ds[data-theme="light"] .seg button[aria-pressed="true"], .ds[data-theme="light"] .seg button[aria-selected="true"] { color: var(--ember); }
+.ds .input, .ds select.input { background: rgba(0, 0, 0, 0.25); border-color: rgba(255, 255, 255, 0.1); }
+.ds[data-theme="light"] .input, .ds[data-theme="light"] select.input { background: #fff; border-color: var(--line-2); }
+
+/* filled status chips (High / Elevated / Moderate) */
+.pill.danger { background: color-mix(in srgb, var(--danger) 22%, transparent); color: #FF8A8E; }
+.pill.warning { background: color-mix(in srgb, var(--warning) 20%, transparent); color: #FFC56B; }
+.pill.success { background: color-mix(in srgb, var(--success) 20%, transparent); color: #5FD49A; }
+.pill.ember { background: color-mix(in srgb, var(--ember) 20%, transparent); color: #FFAD7A; }
+.ds[data-theme="light"] .pill.danger, .ds[data-theme="light"] .pill.warning, .ds[data-theme="light"] .pill.success, .ds[data-theme="light"] .pill.ember { color: inherit; }
+
+/* numbers: bold sans like the mockup; mono stays for coordinates and units */
+.kpi .v { font-family: var(--font); font-weight: 650; font-size: 36px; letter-spacing: -0.035em; }
+.kpi .delta { font-family: var(--font); font-weight: 500; }
+.dayinfo .big { font-family: var(--font); font-weight: 650; letter-spacing: -0.03em; }
+.status b { font-size: 24px; font-weight: 650; }
+
+/* orange icon tiles (landing features, stat cards, actions) */
+.ico { width: 44px; height: 44px; border-radius: 11px; display: grid; place-items: center; flex-shrink: 0; color: var(--ember);
+  background: linear-gradient(180deg, rgba(255, 106, 26, 0.16), rgba(255, 106, 26, 0.05)); border: 1px solid rgba(255, 106, 26, 0.3); }
+.ico svg { width: 22px; height: 22px; stroke-width: 1.7; }
+.ld-feats .ic { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(180deg, rgba(255, 106, 26, 0.16), rgba(255, 106, 26, 0.05)); border-color: rgba(255, 106, 26, 0.3); }
+
+/* map frame and overlay cards */
+.mcard { background: color-mix(in srgb, #0E0E10 82%, transparent) !important; border-color: rgba(255, 255, 255, 0.09) !important; backdrop-filter: blur(8px); }
+.ds[data-theme="light"] .mcard { background: color-mix(in srgb, #fff 88%, transparent) !important; border-color: var(--line-2) !important; }
+
+/* landing: fire-flow lines behind the hero */
+.ld { background: radial-gradient(900px 520px at 78% 18%, rgba(255, 106, 26, 0.10), transparent 65%), var(--bg); }
+.ld-flow { position: absolute; z-index: 1; top: 0; right: 0; width: min(1100px, 80vw); height: 760px; pointer-events: none; opacity: 0.95;
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent); mask-image: radial-gradient(70% 70% at 60% 45%, #000 45%, transparent 100%); }
+.ld-auth { background: linear-gradient(180deg, rgba(24, 24, 27, 0.78), rgba(16, 16, 18, 0.78)) !important; backdrop-filter: blur(14px) !important; -webkit-backdrop-filter: blur(14px) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 30px 80px rgba(0,0,0,.5) !important; }
+.ds[data-theme="light"] .ld-auth { background: rgba(255, 255, 255, 0.85) !important; border-color: var(--line-2) !important; box-shadow: 0 24px 60px rgba(16,16,20,.12) !important; }
+.ld-hero h1 { font-weight: 700; }
+@media (max-width: 900px) { .ld-flow { width: 140vw; height: 520px; opacity: 0.6; } }
+.ld-feats div div { display: block; }
