@@ -46,7 +46,7 @@ export default function MapPage() {
                 {hs.data && hs.data.total > hs.data.returned && <><br /><span className="faint">sample of {nf.format(hs.data.total)} in the box</span></>}</> : null}
           {shown && shown.returned === 0 && !hs.loading && <><br /><span className="faint">No detections for these dates. Try a longer range.</span></>}
         </div>
-        <div className="map-ov bl"><FireLegend risk={risk} /></div>
+        <div className="map-ov legend-br"><FireLegend risk={risk} /></div>
       </MapView>
       <p className="faint" style={{ fontSize: 12 }}>
         Active-fire detections from NASA FIRMS (MODIS and VIIRS). Each dot is a satellite detection, not a confirmed fire perimeter. Click one for details.

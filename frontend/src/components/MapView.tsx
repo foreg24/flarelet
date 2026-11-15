@@ -324,7 +324,7 @@ export function MapView(p: Props) {
     <div className={`map ${p.className ?? ""}`}>
       <div ref={el} className="canvas" />
       {tools !== "none" && (
-        <div className="map-ov tr map-tools" role="toolbar" aria-label="Map tools">
+        <div className="map-ov lm map-tools" role="toolbar" aria-label="Map tools">
           <button onClick={() => map.current?.zoomIn()} aria-label="Zoom in" title="Zoom in"><Plus /></button>
           <button onClick={() => map.current?.zoomOut()} aria-label="Zoom out" title="Zoom out"><Minus /></button>
           <button onClick={zoomToAoi} aria-label="Zoom to area" title="Zoom to selected area"><Crosshair /></button>
@@ -338,11 +338,15 @@ export function MapView(p: Props) {
               <button onClick={() => { setTool(null); app.resetAoi(); }} aria-label="Remove area" title="Remove drawn area (back to default)"><Trash2 /></button>
             </>
           )}
-          <hr />
+        </div>
+      )}
+      {tools !== "none" && (
+        <div className="map-ov tr map-tools">
           <button onClick={() => setBasemap((b) => (b === "satellite" ? "streets" : "satellite"))} aria-label="Change basemap"
             title={basemap === "satellite" ? "Switch to streets" : "Switch to satellite"}><Layers /></button>
         </div>
       )}
+      {tools !== "none" && <span className="map-ov br map-source">NASA FIRMS (MODIS + VIIRS)</span>}
       {tool && (
         <div className="map-hint" role="status">
           {tool === "rect" ? "Drag to draw a rectangle" : tool === "poly" ? "Click to add points · click the first point or press Enter to finish · Esc to cancel"

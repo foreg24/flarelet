@@ -1,6 +1,6 @@
 // Emergency operations workspace (verified emergency accounts only).
 import { useEffect, useMemo, useState } from "react";
-import { ChevronRight, Download, FileText, Lock, Navigation, Share2, Siren } from "lucide-react";
+import { ChevronRight, Download, FileText, Flame, Lock, Navigation, Plus, Share2, Siren, TriangleAlert } from "lucide-react";
 import { FireLegend, MapView, type Tile } from "../components/MapView";
 import { aoiFromBBox } from "../geo";
 import { Shell } from "../layout/Shell";
@@ -110,7 +110,7 @@ export default function Ops({ section }: { section: OpsSection }) {
   const opsMap = (showFires: boolean, showRisk: boolean) => (
     <MapView className="tall" aoi={focusAoi ?? aoi} onAoiChange={() => {}} hotspots={showFires ? fires.data : null} tiles={showRisk ? tiles : null}
       tools="nav" clipToAoi={false} onTileClick={setFocus}>
-      <div className="map-ov bl"><FireLegend risk={showRisk} /></div>
+      <div className="map-ov legend-br"><FireLegend risk={showRisk} /></div>
       {focus && <button className="btn sm map-ov tl" onClick={() => setFocus(null)}>← Back to {area.name}</button>}
     </MapView>
   );
@@ -124,35 +124,64 @@ export default function Ops({ section }: { section: OpsSection }) {
 
       {s === "ops" && (
         <div className="g12">
-          {[
-            { k: "Outlook · next month", v: next ? riskLevel(next.p_above).label : "…", d: next ? `${Math.round(next.p_above * 100)}% chance above normal` : "", tone: next && next.p_above >= 0.6 ? "var(--ember)" : undefined },
-            { k: `Fire detections · ${days === 1 ? end : `${start} → ${end}`}`, v: fires.data ? nf.format(fires.data.total) : "…",
-              d: delta != null ? `${delta >= 0 ? "▲" : "▼"} ${nf.format(Math.abs(delta))} vs previous period` : "", tone: undefined },
-            { k: "Extreme-risk cells", v: fc.data ? nf.format(extreme.length) : "…", d: `${priority.length} cells ≥ 60%`, tone: extreme.length ? "var(--danger)" : undefined },
-            { k: "Organisation", v: org ? (org.status === "approved" ? "Verified" : "Pending") : "…", d: org?.name ?? "", tone: undefined },
-          ].map((x) => (
-            <section key={x.k} className="card c3"><div className="kpi"><span className="label">{x.k}</span><span className="v" style={{ color: x.tone, fontSize: 28 }}>{x.v}</span><span className="d">{x.d}</span></div></section>
-          ))}
-          <div className="c8">{opsMap(true, true)}</div>
-          <div className="c4 stack">
-            <section className="card"><div className="card-h"><Siren size={16} className="faint" /><h3>Priority areas</h3><span className="sub">next month</span></div>{priorityList(6)}</section>
-            <section className="card">
-              <div className="card-h"><h3>Actions</h3></div>
-              <div className="stack" style={{ gap: 8 }}>
-                <button className="btn primary block" onClick={share}><Share2 /> Share alert</button>
-                <button className="btn block" onClick={exportBrief} disabled={!priority.length}><FileText /> Export brief</button>
-                <button className="btn block" onClick={() => { const t = focus ?? priority[0]; if (t) window.open(`https://www.openstreetmap.org/directions?route=%3B${t[1]}%2C${t[0]}`, "_blank", "noopener"); }} disabled={!priority.length}><Navigation /> Directions to top area</button>
-                <button className="btn block" disabled title="Needs a dispatch integration">Dispatch team · not available</button>
-              </div>
-            </section>
-          </div>
-          {fc.data?.horizons.map((h) => (
-            <section key={h.h} className="card c4">
-              <div className="row"><span className="label">{h.h === 1 ? "Next month" : `Month ${h.h}`}</span><span className="spacer" /><span className="mono faint">{horizonLabel(h)}</span></div>
-              <div className="kpi" style={{ marginTop: 8 }}><span className="v" style={{ fontSize: 28 }}>{Math.round(h.p_above * 100)}<small>%</small></span>
-                <span className="d">{riskLevel(h.p_above).label} · {h.ratio != null ? `${h.ratio >= 1 ? "+" : ""}${Math.round((h.ratio - 1) * 100)}% vs typical` : ""}</span></div>
-            </section>
-          ))}
+          <section className="card c3 row" style={{ flexWrap: "nowrap", gap: 14 }}>
+            <Siren size={22} color={next && next.p_above >= 0.6 ? "var(--danger)" : "var(--warning)"} />
+            <div className="kpi"><span className="label">Outlook</span>
+              <span className="v" style={{ fontSize: 26, color: next && next.p_above >= 0.45 ? "var(--ember)" : undefined }}>{next ? riskLevel(next.p_above).label : "…"}</span>
+              <span className="d">{next ? `${Math.round(next.p_above * 100)}% chance above normal next month` : ""}</span></div>
+          </section>
+          <section className="card c3 row" style={{ flexWrap: "nowrap", gap: 14 }}>
+            <Flame size={22} color="var(--ember)" />
+            <div className="kpi"><span className="v" style={{ fontSize: 30 }}>{fires.data ? nf.format(fires.data.total) : "…"}</span>
+              <span className="d">Active fires ({days === 1 ? "last full day" : `${days} days`})</span>
+              {delta != null && <span className={`delta ${delta >= 0 ? "delta-up" : "delta-down"}`}>{delta >= 0 ? "▲" : "▼"} {nf.format(Math.abs(delta))} vs. previous</span>}</div>
+          </section>
+          <section className="card c3 row" style={{ flexWrap: "nowrap", gap: 14 }}>
+            <TriangleAlert size={22} color="var(--danger)" />
+            <div className="kpi"><span className="v" style={{ fontSize: 30 }}>{fc.data ? nf.format(extreme.length) : "…"}</span>
+              <span className="d">Extreme-risk cells · {priority.length} ≥ 60%</span></div>
+          </section>
+          <section className="card c3">
+            <div className="label" style={{ marginBottom: 8 }}>3-month risk outlook</div>
+            <div className="kpi-row" style={{ "--n": 3 } as React.CSSProperties}>
+              {fc.data?.horizons.map((h) => (
+                <div key={h.h} className="kpi"><span className="d">{horizonLabel(h).split(" ")[0]}</span>
+                  <span className="mono" style={{ fontSize: 18, color: h.p_above >= 0.6 ? "var(--ember)" : undefined }}>{Math.round(h.p_above * 100)}%</span></div>
+              ))}
+            </div>
+          </section>
+
+          <div className="c5">{opsMap(true, true)}</div>
+          <section className="card c4">
+            <div className="card-h"><h3>Priority areas</h3><span className="sub">next month</span></div>
+            <table className="table">
+              <thead><tr><th style={{ width: 24 }}>#</th><th>Area</th><th className="r">Status</th></tr></thead>
+              <tbody>
+                {!fc.data && <tr><td colSpan={3}><span className="loading"><span className="spinner" /> Loading…</span></td></tr>}
+                {fc.data && priority.length === 0 && <tr><td colSpan={3}>No cells above 60% for next month.</td></tr>}
+                {priority.slice(0, 8).map((t, i) => {
+                  const lvl = riskLevel(t[2]);
+                  return (
+                    <tr key={coord(t)} onClick={() => setFocus(t)} style={{ cursor: "pointer" }}>
+                      <td className="mono">{i + 1}</td>
+                      <td><b>{placeOf(t[0], t[1]) || area.name}</b><div className="mono faint" style={{ fontSize: 11.5 }}>{coord(t)} · {Math.round(t[2] * 100)}%</div></td>
+                      <td className="r"><span className={`pill ${lvl.key === "extreme" ? "danger" : lvl.key === "high" ? "ember" : "warning"}`}>{lvl.label}</span></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </section>
+          <section className="card c3">
+            <div className="card-h"><h3>Actions</h3></div>
+            <div className="stack" style={{ gap: 8 }}>
+              <button className="btn primary block" onClick={share}><Share2 /> Share alert</button>
+              <button className="btn block" onClick={exportBrief} disabled={!priority.length}><FileText /> Export brief</button>
+              <button className="btn block" onClick={() => { const t = focus ?? priority[0]; if (t) window.open(`https://www.openstreetmap.org/directions?route=%3B${t[1]}%2C${t[0]}`, "_blank", "noopener"); }} disabled={!priority.length}><Navigation /> Directions</button>
+              <button className="btn block" disabled title="Needs your agency's incident system"><Plus /> Create incident</button>
+              <p className="faint" style={{ fontSize: 11.5 }}>Creating incidents and dispatching teams need your agency's systems; Flarelet doesn't simulate them.</p>
+            </div>
+          </section>
         </div>
       )}
 

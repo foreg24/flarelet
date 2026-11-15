@@ -88,7 +88,7 @@ export default function Landing() {
           ))}
         </nav>
         <button className="btn icon ghost" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label="Toggle theme">{theme === "dark" ? <Sun /> : <Moon />}</button>
-        <button className="btn" onClick={guest}>Explore</button>
+        <button className="btn sm primary" onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); document.getElementById("signin-email")?.focus(); }}>Sign in</button>
       </header>
 
       <section className="ld-hero">
@@ -109,7 +109,7 @@ export default function Landing() {
           <h2>{mode === "signup" ? "Create your account" : mode === "reset" ? "Reset password" : "Sign in to Flarelet"}</h2>
           <p className="muted" style={{ fontSize: 13 }}>{mode === "reset" ? "We'll email you a reset link." : "Access your monitoring, alerts and analysis tools."}</p>
           {mode === "signup" && <input className="input lg" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} aria-label="Name" autoComplete="name" />}
-          <input className="input lg" type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email" autoComplete="email" required />
+          <input id="signin-email" className="input lg" type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email" autoComplete="email" required />
           {mode !== "reset" && (
             <div style={{ position: "relative" }}>
               <input className="input lg" type={show ? "text" : "password"} placeholder="Password" value={pw} onChange={(e) => setPw(e.target.value)} aria-label="Password"

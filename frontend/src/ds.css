@@ -380,3 +380,8 @@
 .map-ov.tl { max-width: calc(100% - 72px); }
 @media (max-width: 900px) { .ds-top-actions { width: 100%; } }
 @media (max-width: 600px) { .mcard.legend { font-size: 11px; padding: 6px 8px; } .mcard.legend .label { display: none; } }
+
+/* mockup alignment: tools on the left, source chip bottom-right */
+.map-ov.lm { left: 12px; top: 50%; transform: translateY(-50%); }
+.map-source { right: 12px !important; bottom: 26px !important; font-size: 10.5px; padding: 3px 8px; border-radius: 6px; color: var(--text-2); background: color-mix(in srgb, var(--surface-solid) 80%, transparent); border: 1px solid var(--line-2); font-family: var(--mono); }
+.map-ov.legend-br { right: 12px; bottom: 52px; }

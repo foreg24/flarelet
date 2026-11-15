@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  BatteryWarning, Bell, CircleCheck, Cpu, MapPin, QrCode, Radio, RefreshCw, Satellite, ShieldAlert, ShieldCheck, WifiOff,
+  BatteryWarning, Bell, CircleCheck, Cpu, Droplets, Gauge, QrCode, Radio, RefreshCw, ShieldAlert, ShieldCheck, Thermometer, WifiOff, Wind,
 } from "lucide-react";
 import { EChart, type Option } from "../components/EChart";
 import { MapView } from "../components/MapView";
@@ -9,7 +9,7 @@ import { aoiFromBBox, boxAround } from "../geo";
 import { Shell } from "../layout/Shell";
 import { addDaysIso, go, href, useApp, useForecast, useHotspots, type Kit } from "../state";
 import type { Hotspots } from "../types";
-import { nf, riskLevel } from "./common";
+import { nf } from "./common";
 
 const RADIUS_KM = 25;
 
@@ -88,42 +88,79 @@ export default function KitPage() {
   const history = dates.map((d, i) => ({ d, n: counts[i] })).filter((x) => x.n > 0).reverse().slice(0, 5);
   const toggleAlert = async (k: keyof Kit["alerts"]) => { setSaving(true); try { await setKit({ ...kit, alerts: { ...kit.alerts, [k]: !kit.alerts[k] } }); } finally { setSaving(false); } };
 
-  return (
-    <Shell route="kit" title="My Kit" actions={<span className="mono faint">{kit.id}</span>}>
-      <section className="card row" style={{ gap: 24 }}>
-        <div className="row" style={{ flexWrap: "nowrap" }}><Cpu size={20} className="faint" /><div><b>{kit.nickname}</b><div className="faint" style={{ fontSize: 12 }}>Flarelet Kit · registered {kit.registered}</div></div></div>
-        <span className="pill"><WifiOff size={12} /> Never connected</span>
-        <span className="row faint" style={{ fontSize: 12.5 }}><BatteryWarning size={15} /> Battery: no data</span>
-        <span className="row faint" style={{ fontSize: 12.5 }}><RefreshCw size={15} /> Last sync: —</span>
-        <span className="spacer" />
-        <span className="row faint" style={{ fontSize: 12.5 }}><MapPin size={15} /> {kit.areaName} · {RADIUS_KM} km</span>
-      </section>
+  const seg = <div className="seg">{[7, 30].map((d) => <button key={d} aria-pressed={span === d} onClick={() => setSpan(d)}>Last {d} days</button>)}</div>;
+  const readings: [typeof Radio, string][] = [[Thermometer, "Temperature"], [Droplets, "Humidity"], [Wind, "PM2.5 (smoke)"], [Gauge, "Wind"]];
 
+  return (
+    <Shell route="kit" title="My Kit" actions={<><span className="btn mono" style={{ cursor: "default" }}><Cpu /> {kit.id}</span>{seg}</>}>
       <div className="g12">
-        <section className="card c4">
-          <div className="card-h"><Satellite size={16} className="faint" /><h3>Local status</h3><span className="sub">from satellites</span></div>
-          <div className="status">
+        <section className="card c4 row" style={{ flexWrap: "nowrap", gap: 16, alignItems: "center" }}>
+          <div style={{ width: 84, height: 84, borderRadius: 14, background: "var(--surface-3)", display: "grid", placeItems: "center", flexShrink: 0 }}>
+            <img src="/brand/isotipo_naranja.svg" alt="" width={40} height={40} />
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div className="mono" style={{ fontSize: 18, fontWeight: 500 }}>{kit.id}</div>
+            <div style={{ fontSize: 13 }}>{kit.nickname}</div>
+            <div className="row" style={{ marginTop: 8, gap: 8 }}>
+              <span className="pill"><WifiOff size={12} /> Not connected</span>
+              <span className="row faint" style={{ fontSize: 12, gap: 4 }}><BatteryWarning size={14} /> —</span>
+            </div>
+            <div className="faint" style={{ fontSize: 11.5, marginTop: 4 }}><RefreshCw size={11} /> Last sync: never</div>
+          </div>
+        </section>
+
+        <section className="card c3">
+          <div className="label">Local risk · satellite</div>
+          <div className="status" style={{ marginTop: 10 }}>
             {risk === "normal" ? <ShieldCheck size={22} color="var(--success)" /> : <ShieldAlert size={22} color={risk === "alert" ? "var(--danger)" : "var(--warning)"} />}
             <b>{risk === "alert" ? "Fire nearby" : risk === "watch" ? "Watch" : "Normal"}</b>
           </div>
-          <p className="muted" style={{ marginTop: 8, fontSize: 13 }}>
-            {hs.loading ? "Checking detections…" : last24 > 0 ? `${last24} detection${last24 > 1 ? "s" : ""} within ${RADIUS_KM} km on ${coverage.last}.`
-              : `${last7} detection${last7 === 1 ? "" : "s"} within ${RADIUS_KM} km in the last 7 days.`}
-            {p != null && ` Next month: ${riskLevel(p).label.toLowerCase()} risk (${Math.round(p * 100)}% chance above normal).`}
+          <p className="faint" style={{ marginTop: 6, fontSize: 12.5 }}>
+            {hs.loading ? "Checking detections…" : last24 > 0 ? `${last24} detection${last24 > 1 ? "s" : ""} within ${RADIUS_KM} km on ${coverage.last}`
+              : `${last7} detection${last7 === 1 ? "" : "s"} within ${RADIUS_KM} km, last 7 days`}
+            {p != null && ` · next month ${Math.round(p * 100)}% above normal`}
           </p>
         </section>
 
-        <section className="card c4">
-          <div className="card-h"><Radio size={16} className="faint" /><h3>Kit readings</h3><span className="sub">from the device</span></div>
-          <div className="empty" style={{ padding: "12px 0" }}>
-            <WifiOff />
-            <b>No readings received yet</b>
-            Temperature, humidity, smoke and wind appear here once the kit connects and uploads its first measurement.
+        <section className="card c5">
+          <div className="card-h"><h3>Live readings</h3><span className="spacer" /><span className="pill">Waiting for the kit</span></div>
+          <div className="g12" style={{ gap: 8 }}>
+            {readings.map(([Icon, label]) => (
+              <div key={label} className="c3" style={{ textAlign: "center", padding: "10px 4px", border: "1px solid var(--line)", borderRadius: "var(--r)" }}>
+                <Icon size={18} className="faint" />
+                <div className="mono" style={{ fontSize: 18, marginTop: 4 }}>—</div>
+                <div className="faint" style={{ fontSize: 11 }}>{label}</div>
+              </div>
+            ))}
           </div>
+          <p className="faint" style={{ fontSize: 11.5, marginTop: 8 }}>Device measurements appear once the kit uploads its first reading. Nothing here is simulated.</p>
         </section>
 
+        <section className="card c5">
+          <div className="card-h"><h3>Local activity</h3><span className="sub">last {span} days · detections within {RADIUS_KM} km</span></div>
+          <EChart option={activityOption(dates.slice(-span), counts.slice(-span), theme === "dark")} height={200} ariaLabel="Daily detections near the kit" />
+        </section>
+
+        <div className="c3">
+          <MapView aoi={kitAoi!} onAoiChange={() => {}} hotspots={hs.data} circle={{ lon: kit.lon, lat: kit.lat, km: RADIUS_KM }} tools="nav" clipToAoi={false}>
+            <span className="map-ov tl mcard mono">{RADIUS_KM} km radius</span>
+          </MapView>
+        </div>
+
         <section className="card c4">
-          <div className="card-h"><Bell size={16} className="faint" /><h3>Alerts</h3>{saving && <span className="spinner" />}</div>
+          <div className="card-h"><Bell size={16} className="faint" /><h3>Alerts (recent)</h3></div>
+          {history.length === 0 ? <div className="empty" style={{ padding: "12px 0" }}><CircleCheck /><b>No detections near the kit</b>in the last 30 days</div> : (
+            <div className="list">
+              {history.map((x) => (
+                <div key={x.d}><span className="mono faint" style={{ fontSize: 12, width: 52 }}>{longDate(x.d).replace(/ \d{4}$/, "")}</span>
+                  <div className="t"><b>{x.n} detection{x.n > 1 ? "s" : ""} nearby</b><span>within {RADIUS_KM} km · NASA FIRMS</span></div></div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="card c6">
+          <div className="card-h"><h3>Alert preferences</h3>{saving && <span className="spinner" />}</div>
           <div className="stack" style={{ gap: 10 }}>
             <label className="check"><input type="checkbox" checked={kit.alerts.fire} onChange={() => toggleAlert("fire")} /> Fire detected within {RADIUS_KM} km</label>
             <label className="check"><input type="checkbox" checked={kit.alerts.high} onChange={() => toggleAlert("high")} /> High-risk forecast for the area</label>
@@ -132,37 +169,12 @@ export default function KitPage() {
           <p className="faint" style={{ fontSize: 12, marginTop: 10 }}>Shown in your notifications. Email delivery is not enabled yet.</p>
         </section>
 
-        <section className="card c8">
-          <div className="card-h">
-            <h3>Local fire activity</h3><span className="sub">satellite detections within {RADIUS_KM} km</span><span className="spacer" />
-            <div className="seg">{[7, 30].map((d) => <button key={d} aria-pressed={span === d} onClick={() => setSpan(d)}>{d}D</button>)}</div>
-          </div>
-          <EChart option={activityOption(dates.slice(-span), counts.slice(-span), theme === "dark")} height={220} ariaLabel="Daily detections near the kit" />
-        </section>
-
-        <section className="card c4">
-          <div className="card-h"><h3>History</h3><span className="sub">last 30 days</span></div>
-          {history.length === 0 ? <div className="empty" style={{ padding: "12px 0" }}><CircleCheck /><b>No detections near the kit</b></div> : (
-            <div className="list">
-              {history.map((x) => (
-                <div key={x.d}><span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--danger)", flexShrink: 0 }} />
-                  <div className="t"><b>{x.n} detection{x.n > 1 ? "s" : ""} nearby</b><span className="mono">{x.d}</span></div></div>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <div className="c8">
-          <MapView aoi={kitAoi!} onAoiChange={() => {}} hotspots={hs.data} circle={{ lon: kit.lon, lat: kit.lat, km: RADIUS_KM }} tools="nav" clipToAoi={false}>
-            <div className="map-ov tl mcard"><b>Monitoring area</b><br /><span className="mono">{kit.lat.toFixed(3)}, {kit.lon.toFixed(3)}</span> · {RADIUS_KM} km</div>
-          </MapView>
-        </div>
-        <section className="card c4">
+        <section className="card c6">
           <div className="card-h"><h3>Device</h3></div>
           <table className="table"><tbody>
-            <tr><td>Kit code</td><td className="r mono">{kit.id}</td></tr>
+            <tr><td>Monitored area</td><td className="r">{kit.areaName}</td></tr>
+            <tr><td>Location</td><td className="r mono">{kit.lat.toFixed(3)}, {kit.lon.toFixed(3)}</td></tr>
             <tr><td>Use</td><td className="r">{kit.useCase}</td></tr>
-            <tr><td>Owner</td><td className="r">{kit.owner}</td></tr>
             <tr><td>Detections (30 d)</td><td className="r mono">{hs.data ? nf.format(total) : "…"}</td></tr>
           </tbody></table>
           <div className="row" style={{ marginTop: 14 }}>

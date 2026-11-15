@@ -127,7 +127,7 @@ export function RangePicker() {
         {PRESETS.map((p) => (
           <button key={p.id} aria-pressed={!custom && range.preset === p.id} onClick={() => { setCustom(false); setPreset(p.id); }}>{p.label}</button>
         ))}
-        <button aria-pressed={custom} onClick={() => setCustom(true)}><CalendarDays size={14} /> Custom</button>
+        <button aria-pressed={custom} onClick={() => setCustom(true)} title="Custom dates" aria-label="Custom dates"><CalendarDays size={14} /></button>
       </div>
       {custom ? (
         <span className="row" style={{ gap: 4 }}>
@@ -137,9 +137,7 @@ export function RangePicker() {
           <input className="input mono" type="date" style={{ width: 148 }} value={range.end} min={range.start} max={coverage.last}
             onChange={(e) => setRange({ preset: "custom", start: range.start, end: e.target.value })} aria-label="To" />
         </span>
-      ) : (
-        <span className="mono faint" style={{ fontSize: 12 }}>{range.start === range.end ? range.end : `${range.start} → ${range.end}`}</span>
-      )}
+      ) : null}
     </div>
   );
 }

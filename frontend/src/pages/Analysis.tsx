@@ -72,7 +72,7 @@ function HarmonizationPanels({ res, t }: { res: CalendarResponse; t: Theme }) {
       <section className="fx-panel">
         <h2>Harmonization results</h2>
         <p className="sub">How well MODIS and VIIRS agree after harmonization ({c.years[0]}–{c.years[1]} overlap).</p>
-        <div className="fx-row2" style={{ gap: 12 }}>
+        <div className="stack" style={{ gap: 10 }}>
           <div className="fx-metric"><span><Link2 size={16} /> Overlap consistency</span><b>{c.monthly_r != null ? c.monthly_r.toFixed(2) : "–"}</b><small>(correlation of monthly totals)</small></div>
           <div className="fx-metric"><span><Scale size={16} /> Error removed</span><b>{improvement != null ? `${Math.round(improvement * 100)}%` : "–"}</b><small>(vs. adding sensors naively)</small></div>
         </div>
@@ -148,19 +148,16 @@ export default function Analysis() {
   const csv = (kind: "daily" | "monthly") => api.csvUrl({ dataset: "real", bbox: region.bbox, reference: "VIIRS", minConf: "n" }, kind);
 
   return (
-    <Shell route="analysis" title="Analysis" actions={<AreaPicker />}>
+    <Shell route="analysis" title="Analysis" actions={<><AreaPicker /><a className="btn" href={csv("monthly")}><Download /> Export CSV</a></>}>
       <div className="fx-tabs" role="tablist">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}><Icon size={20} /> {label}</button>
         ))}
       </div>
-      <div className="fx-panel fx-filters">
-        <label>Area of interest<span style={{ color: "var(--fx-text)", fontSize: 15 }}>{region.name}</span></label>
-        <label>Record<span style={{ color: "var(--fx-text)", fontSize: 15 }}>{res ? `${res.coverage.MODIS?.[0] ?? ""} → ${res.coverage.VIIRS?.[1] ?? res.coverage.MODIS?.[1] ?? ""}` : "…"}</span></label>
-        <label>Normal (baseline years)<span style={{ color: "var(--fx-text)", fontSize: 15 }}>{res?.years.baseline.length ? `${res.years.baseline[0]} – ${res.years.baseline[res.years.baseline.length - 1]}` : "…"}</span></label>
-        <span style={{ flex: 1 }} />
-        <a className="fx-btn ghost" href={csv("monthly")}><Download size={18} /> Export CSV</a>
-      </div>
+      <p className="faint mono" style={{ fontSize: 12, margin: "-4px 0 0" }}>
+        {region.name} · record {res ? `${res.coverage.MODIS?.[0] ?? ""} → ${res.coverage.VIIRS?.[1] ?? res.coverage.MODIS?.[1] ?? ""}` : "…"}
+        {res?.years.baseline.length ? ` · normal ${res.years.baseline[0]}–${res.years.baseline[res.years.baseline.length - 1]}` : ""}
+      </p>
 
       {!res ? <Loading what="Harmonizing 20+ years of MODIS and VIIRS for this region…" slow /> : (
         <>

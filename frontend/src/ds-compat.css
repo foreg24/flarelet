@@ -11,11 +11,11 @@
 .ds .fx-row2 { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ds .fx-row3 { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ds .fx-row4 { display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.ds .fx-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; }
-.ds .fx-tabs button { position: relative; height: 38px; padding: 0 14px; border: 0; background: none; color: var(--text-2); cursor: pointer; font-size: 13.5px; display: inline-flex; gap: 7px; align-items: center; white-space: nowrap; }
+.ds .fx-tabs { display: inline-flex; gap: 4px; padding: 3px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); align-self: flex-start; max-width: 100%; overflow-x: auto; }
+.ds .fx-tabs button { height: 32px; padding: 0 14px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text-2); cursor: pointer; font-size: 13.5px; display: inline-flex; gap: 7px; align-items: center; white-space: nowrap; }
 .ds .fx-tabs button svg { width: 15px; height: 15px; }
-.ds .fx-tabs button[aria-selected="true"] { color: var(--text); }
-.ds .fx-tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--ember); border-radius: 2px; }
+.ds .fx-tabs button:hover { color: var(--text); }
+.ds .fx-tabs button[aria-selected="true"] { background: var(--ember-soft); color: var(--ember); box-shadow: inset 0 0 0 1px var(--ember-line); }
 .ds .fx-filters { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; padding: 12px 16px; }
 .ds .fx-filters label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-3); }
 .ds .fx-filters label span { font-family: var(--mono); text-transform: none; letter-spacing: 0; color: var(--text) !important; font-size: 13px !important; }
