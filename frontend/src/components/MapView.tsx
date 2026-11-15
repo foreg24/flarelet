@@ -48,8 +48,8 @@ interface Props {
 }
 
 const OFM = "https://tiles.openfreemap.org/styles";
-const styleFor = (b: Basemap, dark: boolean): StyleSpecification | string =>
-  b === "satellite" ? imageryStyle("bluemarble") : `${OFM}/${dark ? "dark" : "positron"}`;
+const styleFor = (b: Basemap, dark: boolean, globe = false): StyleSpecification | string =>
+  b === "satellite" ? imageryStyle("bluemarble", globe ? "vivid" : dark ? "dim" : "light") : `${OFM}/${dark ? "dark" : "positron"}`;
 
 const fc = (features: GeoJSON.Feature[]): GeoJSON.FeatureCollection => ({ type: "FeatureCollection", features });
 const poly = (ring: Ring): GeoJSON.Feature => ({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [ring] } });
@@ -88,7 +88,7 @@ export function MapView(p: Props) {
   useEffect(() => {
     const m = new MlMap({
       container: el.current!,
-      style: styleFor("satellite", dark),
+      style: styleFor("satellite", dark, p.globe),
       ...(p.camera ? { center: p.camera.center, zoom: p.camera.zoom } : { bounds: aoi.bbox, fitBoundsOptions: { padding: 40 } }),
       attributionControl: { compact: true },
       interactive: p.interactive ?? true,
@@ -102,6 +102,9 @@ export function MapView(p: Props) {
     m.on("style.load", () => {
       if (latest.current.p.globe) {
         m.setProjection({ type: "globe" });
+        // Thin blue atmosphere around the globe, like the planet seen from orbit.
+        m.setSky({ "sky-color": "#2b6fd6", "horizon-color": "#bfe0ff", "fog-color": "#bfe0ff", "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.5,
+          "fog-ground-blend": 0.9, "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 1, 5, 1, 7, 0] } as never);
         for (const id of ["continents", "countries", "cities"]) if (m.getLayer(id)) m.removeLayer(id);
       }
       setReady((r) => r + 1);
@@ -122,7 +125,7 @@ export function MapView(p: Props) {
   const firstStyle = useRef(true);
   useEffect(() => {
     if (firstStyle.current) { firstStyle.current = false; return; }
-    map.current?.setStyle(styleFor(basemap, dark), { diff: false });
+    map.current?.setStyle(styleFor(basemap, dark, latest.current.p.globe), { diff: false });
   }, [basemap, dark]);
 
   // ----- layers (re-added after each style load) -----

@@ -23,7 +23,8 @@ const GIBS = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best";
 const OFM = "https://tiles.openfreemap.org";
 
 /** NASA GIBS imagery (free, no key) + OpenFreeMap borders and labels. */
-export function imageryStyle(kind: "bluemarble" | "blackmarble"): StyleSpecification {
+/** Satellite basemap. "tone": dim (dashboards, so fire dots stand out), light (light theme) or vivid (home globe). */
+export function imageryStyle(kind: "bluemarble" | "blackmarble", tone: "dim" | "light" | "vivid" = "dim"): StyleSpecification {
   const tiles = kind === "bluemarble"
     ? `${GIBS}/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg`
     : `${GIBS}/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png`;
@@ -47,11 +48,12 @@ export function imageryStyle(kind: "bluemarble" | "blackmarble"): StyleSpecifica
       omt: { type: "vector", url: `${OFM}/planet`, attribution: "<a href='https://openfreemap.org'>OpenFreeMap</a> © OpenStreetMap" },
     },
     layers: [
-      { id: "bg", type: "background", paint: { "background-color": "#02040a" } },
+      { id: "bg", type: "background", paint: { "background-color": tone === "vivid" ? "#0a1a33" : "#02040a" } },
       { id: "base", type: "raster", source: "base",
-        paint: kind === "bluemarble"
-          ? { "raster-brightness-max": 0.62, "raster-saturation": -0.25, "raster-contrast": 0.15 }
-          : { "raster-brightness-max": 0.9 } },
+        paint: kind !== "bluemarble" ? { "raster-brightness-max": 0.9 }
+          : tone === "vivid" ? { "raster-brightness-max": 1, "raster-brightness-min": 0.06, "raster-saturation": 0.15, "raster-contrast": 0.08 }
+          : tone === "light" ? { "raster-brightness-max": 0.86, "raster-saturation": -0.1, "raster-contrast": 0.1 }
+          : { "raster-brightness-max": 0.62, "raster-saturation": -0.25, "raster-contrast": 0.15 } },
       { id: "borders", type: "line", source: "omt", "source-layer": "boundary",
         filter: ["all", ["==", ["get", "admin_level"], 2], ["!=", ["get", "maritime"], 1]],
         paint: { "line-color": "rgba(255,255,255,0.28)", "line-width": 0.8 } },

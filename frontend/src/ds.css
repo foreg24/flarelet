@@ -632,3 +632,77 @@
   html { filter: none !important; }
 }
 .admin-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; } @media (max-width: 1100px) { .admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- theme polish (v3): calmer backgrounds that match the globe ---------- */
+.ds, .ds[data-theme="dark"] {
+  --ambient: radial-gradient(1100px 620px at 88% -8%, rgba(255, 106, 26, 0.09), transparent 62%),
+             radial-gradient(900px 600px at -8% 108%, rgba(43, 111, 214, 0.10), transparent 62%),
+             linear-gradient(180deg, #0B0B0D 0%, #0A0C11 100%);
+}
+.ds[data-theme="light"] {
+  --bg: #F6F5F2;
+  --ambient: radial-gradient(1100px 620px at 90% -10%, rgba(255, 138, 61, 0.14), transparent 60%),
+             radial-gradient(900px 620px at -10% 110%, rgba(64, 132, 230, 0.10), transparent 62%),
+             linear-gradient(180deg, #FBFAF8 0%, #F3F2EE 100%);
+  --card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.88));
+  --card-line: rgba(18, 18, 20, 0.08);
+}
+.ds-main { background: var(--ambient); background-attachment: fixed; }
+.ds[data-theme="light"] .ds-side { background: linear-gradient(180deg, #FFFFFF, #F7F6F3); border-right-color: rgba(18, 18, 20, 0.07); }
+.ds[data-theme="light"] .card { box-shadow: 0 1px 2px rgba(16, 16, 20, 0.04), 0 10px 30px rgba(16, 16, 20, 0.06); }
+.ds[data-theme="light"] .ds-nav a.active { background: linear-gradient(90deg, rgba(232, 90, 12, 0.12), rgba(232, 90, 12, 0.04)); border-color: rgba(232, 90, 12, 0.28); }
+.ld { background: var(--ambient), var(--bg); }
+.ds[data-theme="light"] .ld-flow { opacity: 0.28 !important; }
+/* home globe: blue atmosphere halo with a warm rim, in both themes */
+.hm-globe-ring { inset: -7%;
+  background: radial-gradient(closest-side, transparent 80%, rgba(120, 180, 255, 0.28) 88%, rgba(255, 140, 60, 0.10) 94%, transparent 100%),
+              radial-gradient(closest-side, rgba(80, 150, 255, 0.10), transparent 72%); filter: blur(3px); }
+.ds[data-theme="light"] .hm-globe-ring {
+  background: radial-gradient(closest-side, transparent 80%, rgba(64, 132, 230, 0.30) 88%, rgba(255, 140, 60, 0.14) 94%, transparent 100%); }
+.hm-globe .map { box-shadow: 0 30px 80px rgba(10, 30, 70, 0.35); }
+.ds[data-theme="light"] .hm-globe .map { box-shadow: 0 30px 70px rgba(30, 60, 120, 0.22); }
+
+/* ---------- phones: safe areas (notch / Dynamic Island / home indicator) and the Liquid Glass tab bar ---------- */
+.tabbar { display: none; }
+.more-sheet { display: flex; flex-direction: column; gap: 14px; padding: 4px 4px calc(12px + env(safe-area-inset-bottom)); color: var(--text); font-family: var(--font); }
+.more-user { display: flex; align-items: center; gap: 12px; }
+.more-user b { display: block; font-size: 15px; }
+.more-user span { font-size: 12.5px; color: var(--text-3); }
+.more-list { display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; border: 1px solid var(--card-line); background: color-mix(in srgb, var(--surface-solid) 70%, transparent); }
+.more-list a { display: flex; align-items: center; gap: 12px; padding: 13px 14px; font-size: 15px; border-top: 1px solid var(--card-line); }
+.more-list a:first-child { border-top: 0; }
+.more-list a.on { color: var(--ember); }
+.more-list svg { width: 19px; height: 19px; color: var(--ember); }
+.more-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.more-row > * { flex: 1 1 140px; }
+.more-legal { font-size: 12px; text-align: center; }
+.ld-nav { padding-top: env(safe-area-inset-top); height: calc(68px + env(safe-area-inset-top)); padding-left: max(40px, env(safe-area-inset-left)); padding-right: max(40px, env(safe-area-inset-right)); }
+.ld-foot { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+@media (max-width: 900px) {
+  .tabbar { display: block; position: fixed; z-index: 55; left: 50%; transform: translateX(-50%);
+    bottom: calc(8px + env(safe-area-inset-bottom)); width: min(480px, calc(100% - 20px)); }
+  .ds-content { padding-bottom: calc(112px + env(safe-area-inset-bottom)) !important;
+    padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+  .ds-mobile-bar { padding-top: env(safe-area-inset-top); height: calc(54px + env(safe-area-inset-top));
+    padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right));
+    background: color-mix(in srgb, var(--bg) 72%, transparent); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
+  .ds-top { padding: 14px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); border-bottom: 0; background: transparent; backdrop-filter: none; }
+  .ds-top h1 { font-size: 26px; }
+  .ds-top-actions { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; padding-bottom: 2px; }
+  .ds-top-actions::-webkit-scrollbar { display: none; }
+  .drawer { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+  .modal { max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow: auto; }
+  .ld-nav { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); gap: 10px; }
+  .ld-nav .btn.icon.ghost { display: none; }
+  .card { border-radius: 16px; }
+  .hm-hero h1 { font-size: 44px; }
+  .hm-hero .row .btn { flex: 1 1 auto; }
+  .hm-globe { max-width: 360px; width: 92%; }
+}
+/* Installed app (standalone): no browser chrome, so the status bar sits over the page. */
+@media (display-mode: standalone) and (max-width: 900px) {
+  .ds-mobile-bar { position: sticky; top: 0; }
+}
+/* Liquid Glass accent follows the brand (ember) instead of iOS blue. */
+:root, [data-theme="dark"], [data-theme="light"] { --lg-accent: #FF6A1A; }
+@media (max-width: 900px) { .ds-top-actions > * { flex-shrink: 0; } }

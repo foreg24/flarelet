@@ -2,9 +2,10 @@ import { LangSelect } from "../components/LangSelect";
 import { useState, type ReactNode } from "react";
 import {
   Accessibility, Bell, CalendarDays, ChartColumn, ChevronsLeft, ChevronsRight, ChevronsUpDown, Settings, FileText, Flame, Home, LayoutDashboard, LogIn, LogOut,
-  Map as MapIcon, Menu, Moon, ShieldCheck, Siren, Sun, TrendingUp, TriangleAlert, User, Layers, X, Info,
+  Map as MapIcon, Moon, ShieldCheck, Siren, Sun, TrendingUp, TriangleAlert, User, Layers, X, Info,
 } from "lucide-react";
 import { resendVerification } from "../account";
+import { MobileNav } from "./MobileNav";
 import { useNotifications } from "../notifications";
 import { go, href, useApp, type Role, type Route } from "../state";
 
@@ -176,7 +177,6 @@ export function Shell({ route, title, actions, children }: { route: Route; title
 
       <div className="ds-main">
         <div className="ds-mobile-bar">
-          <button className="btn icon ghost" onClick={() => setMobileNav(true)} aria-label="Open menu"><Menu /></button>
           <Brand />
           <span className="spacer" />
           <button className="btn icon ghost" style={{ position: "relative" }} onClick={() => setDrawer(true)} aria-label={`Notifications (${unread} unread)`}>
@@ -203,6 +203,7 @@ export function Shell({ route, title, actions, children }: { route: Route; title
           {children}
         </main>
       </div>
+      <MobileNav route={route} />
       {drawer && <Notifications onClose={() => setDrawer(false)} n={notifications} />}
     </div>
   );
