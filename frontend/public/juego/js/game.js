@@ -48,7 +48,7 @@ function I(key) { return IMG[key] ? IMG[key].img : null; }
 /* ================= SONIDO ================= */
 var AC = null, soundOn = true;
 /* ===== Puente con la web de Flarelet (iframe / postMessage / URL) ===== */
-var QS = new URLSearchParams(location.search), EMBED = QS.get('dev') !== '1'   /* on the public site the asset list is hidden; ?dev=1 shows it */, REAL = null;
+var QS = new URLSearchParams(location.search), EMBED = QS.get('dev') !== '1', REAL = null;
 if (QS.get('riesgo')) REAL = { level: Math.max(0, Math.min(1, +QS.get('riesgo') || 0)), region: QS.get('region') || '' };
 function emit(type, data) { try { if (window.parent !== window) window.parent.postMessage({ source: 'rancho-guardian', type: type, data: data || {} }, '*'); } catch (e) { } }
 window.addEventListener('message', function (e) {
@@ -1726,7 +1726,7 @@ showTitle();
 emit('ready', { version: 3 });
 setTimeout(function () { var h = $('help'); }, 0);
 requestAnimationFrame(frame);
-window.RG = { get S() { return S; }, cam: cam, wx: wx, wy: wy, toWorld: toWorld, zoomBtn: zoomBtn, get HC() { return HC; }, U: U, startGame: startGame, update: update, render: render, openPanel: openPanel, IMG: IMG, TUT: TUT, toolAt: toolAt, setTool: setTool, soilCount: soilCount, TR: TR, addXp: addXp };
+window.RG = { get S() { return S; }, cam: cam, wx: wx, wy: wy, toWorld: toWorld, zoomBtn: zoomBtn, get HC() { return HC; }, U: U, startGame: startGame, update: update, render: render, openPanel: openPanel, IMG: IMG, TUT: TUT, toolAt: toolAt, setTool: setTool, soilCount: soilCount, TR: TR, addXp: addXp, introSteps: introSteps, itemTour: itemTour, tipModal: tipModal, dialog: dialog, showCert: showCert, levelUp: levelUp, toast: toast, banner: banner, closePanel: closePanel, render_panel: render_panel, queueUnlocks: queueUnlocks };
 })();
 
 /* ===== Modo admin (solo consola F12, no aparece en el juego) ===== */
