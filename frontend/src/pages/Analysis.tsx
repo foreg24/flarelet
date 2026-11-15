@@ -144,15 +144,18 @@ export default function Analysis() {
   const [advanced, setAdvanced] = useState(false);
   const [reference, setReference] = useState<Reference>("VIIRS");
   const [minConf, setMinConf] = useState<Confidence>("n");
+  // Normal period for anomalies; null = every complete year in the record.
+  const [baseline, setBaseline] = useState<[number, number] | null>(null);
   const history = hasHistory(region.bbox);
-  const cal = useCalendar(history ? region.bbox : null, reference, minConf);
+  const cal = useCalendar(history ? region.bbox : null, reference, minConf, baseline);
+  const allYears = cal.data?.years.complete ?? [];
   const query = cal.data?.query;
   const res = history && query?.reference === reference && query.min_conf === minConf
     && query.bbox.every((v, i) => v === region.bbox[i]) ? cal.data : null;
   const points = useMemo(() => (res ? dailyPoints(res) : []), [res]);
   const smoothed = useMemo(() => smooth(points), [points]);
   const lastYear = res ? res.years.complete[res.years.complete.length - 1] ?? new Date().getUTCFullYear() : 0;
-  const csv = (kind: "daily" | "monthly") => api.csvUrl({ dataset: "real", bbox: region.bbox, reference, minConf }, kind);
+  const csv = (kind: "daily" | "monthly") => api.csvUrl({ dataset: "real", bbox: region.bbox, reference, minConf, baseline }, kind);
 
   return (
     <Shell route="analysis" title="Analysis" actions={<><AreaPicker />
@@ -174,8 +177,22 @@ export default function Analysis() {
                 <option value="h">High only</option>
               </select>
             </label>
+            {allYears.length > 1 && (
+              <label className="row"><span>Normal period</span>
+                <select className="input" value={baseline ? baseline[0] : allYears[0]} aria-label="Normal period from"
+                  onChange={(e) => { const a = +e.target.value; const b = Math.max(a, baseline ? baseline[1] : allYears[allYears.length - 1]); setBaseline([a, b]); }}>
+                  {allYears.map((y) => <option key={y} value={y}>{y}</option>)}
+                </select>
+                <span>–</span>
+                <select className="input" value={baseline ? baseline[1] : allYears[allYears.length - 1]} aria-label="Normal period to"
+                  onChange={(e) => { const b = +e.target.value; const a = Math.min(b, baseline ? baseline[0] : allYears[0]); setBaseline([a, b]); }}>
+                  {allYears.map((y) => <option key={y} value={y}>{y}</option>)}
+                </select>
+                {baseline && <button className="btn sm ghost" onClick={() => setBaseline(null)}>All years</button>}
+              </label>
+            )}
           </div>
-          <p className="muted">The reference sets the scale of the harmonized series. Confidence changes which detections are used. Both settings apply to this analysis and its CSV exports.</p>
+          <p className="muted">The reference sets the scale of the harmonized series. Confidence changes which detections are used. The normal period is what anomalies, percentiles and the typical season are measured against (for example 2001–2010 to see how today compares with the 2000s). All settings apply to this analysis and its CSV exports.</p>
           {res?.notes.map((note) => <p key={note} className="faint">{note}</p>)}
         </section>
       )}

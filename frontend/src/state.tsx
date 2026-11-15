@@ -437,10 +437,11 @@ export function useLastDay(): string {
   return useApp().coverage.last;
 }
 
-export function useCalendar(bbox: BBox | null, reference: Reference = "VIIRS", minConf: Confidence = "n"): Async<CalendarResponse> {
+export function useCalendar(bbox: BBox | null, reference: Reference = "VIIRS", minConf: Confidence = "n",
+  baseline: [number, number] | null = null): Async<CalendarResponse> {
   const { status } = useApp();
-  const key = status && bbox ? `cal:${bbox.join(",")}:${reference}:${minConf}` : null;
-  return useAsync(key, (signal) => api.calendar({ dataset: "real", bbox: bbox!, reference, minConf }, signal));
+  const key = status && bbox ? `cal:${bbox.join(",")}:${reference}:${minConf}:${baseline?.join("-") ?? ""}` : null;
+  return useAsync(key, (signal) => api.calendar({ dataset: "real", bbox: bbox!, reference, minConf, baseline }, signal));
 }
 
 export function useForecast(bbox: BBox | null): Async<ForecastResponse> {

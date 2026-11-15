@@ -404,6 +404,9 @@ const exact: Record<string, string> = {
   "iPhone (Safari): tap": "iPhone (Safari): toca", "Install app": "Instalar app",
   "Computer (Chrome or Edge): the install icon at the end of the address bar.": "Computador (Chrome o Edge): el ícono de instalar al final de la barra de direcciones.",
   "Open the game": "Abrir el juego", "Rancho Guardián title screen": "Pantalla de inicio de Rancho Guardián",
+  "Normal period": "Periodo normal", "Normal period from": "Periodo normal desde", "Normal period to": "Periodo normal hasta", "All years": "Todos los años",
+  "The reference sets the scale of the harmonized series. Confidence changes which detections are used. The normal period is what anomalies, percentiles and the typical season are measured against (for example 2001–2010 to see how today compares with the 2000s). All settings apply to this analysis and its CSV exports.":
+    "La referencia define la escala de la serie armonizada. La confianza cambia qué detecciones se usan. El periodo normal es contra el que se miden las anomalías, los percentiles y la temporada típica (por ejemplo 2001–2010 para ver cómo se compara hoy con los años 2000). Todo aplica a este análisis y a sus exportaciones CSV.",
   "More": "Más", "Main": "Principal", "Not signed in": "Sin sesión iniciada",
   "Unknown": "Desconocido", "Nov – Jan": "nov – ene",
 };
