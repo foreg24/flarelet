@@ -652,7 +652,7 @@
 .ds[data-theme="light"] .card { box-shadow: 0 1px 2px rgba(16, 16, 20, 0.04), 0 10px 30px rgba(16, 16, 20, 0.06); }
 .ds[data-theme="light"] .ds-nav a.active { background: linear-gradient(90deg, rgba(232, 90, 12, 0.12), rgba(232, 90, 12, 0.04)); border-color: rgba(232, 90, 12, 0.28); }
 .ld { background: var(--ambient), var(--bg); }
-.ds[data-theme="light"] .ld-flow { opacity: 0.28 !important; }
+
 /* home globe: blue atmosphere halo with a warm rim, in both themes */
 .hm-globe-ring { inset: -7%;
   background: radial-gradient(closest-side, transparent 80%, rgba(120, 180, 255, 0.28) 88%, rgba(255, 140, 60, 0.10) 94%, transparent 100%),
@@ -716,5 +716,12 @@
 .lg-sheet__content { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .more-user { position: relative; padding-right: 44px; }
 .more-close { position: absolute; right: 0; top: 0; }
-/* Fire lines only in dark: on the light theme the soft gradient background is enough. */
-.ds[data-theme="light"] .ld-flow { display: none !important; }
+
+
+/* fire lines v2: own look per theme, slow drift */
+.ld-flow.dark { opacity: 0.85 !important; mix-blend-mode: screen; }
+.ld-flow.light { opacity: 0.75 !important; mix-blend-mode: multiply; }
+.ld:has(.hm-hero) .ld-flow.dark { opacity: 0.6 !important; }
+.ld-flow .ff-drift { animation: ff-drift 28s ease-in-out infinite alternate; transform-origin: 60% 40%; }
+@keyframes ff-drift { from { transform: translate(-12px, 6px) scale(1); } to { transform: translate(14px, -10px) scale(1.03); } }
+.ds[data-motion="reduce"] .ld-flow .ff-drift { animation: none; }

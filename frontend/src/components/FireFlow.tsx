@@ -1,4 +1,7 @@
-// Decorative flowing "fire" lines behind the landing hero (static SVG, no animation cost).
+// Decorative flowing "fire" lines behind the home hero. Static SVG paths; the slow drift is CSS
+// (off with reduced motion). Dark: glowing embers on black. Light: soft peach-to-ember silk lines.
+import { useApp } from "../state";
+
 const W = 1100, H = 760;
 
 function lines() {
@@ -25,22 +28,37 @@ function lines() {
 const PATHS = lines();
 
 export function FireFlow() {
+  const { theme } = useApp();
+  const light = theme === "light";
   return (
-    <svg className="ld-flow" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden>
+    <svg className={`ld-flow ${light ? "light" : "dark"}`} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden>
       <defs>
-        <linearGradient id="ff-g" x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0" stopColor="#E5484D" stopOpacity="0" />
-          <stop offset="0.35" stopColor="#FF6A1A" />
-          <stop offset="0.7" stopColor="#FFB547" />
-          <stop offset="1" stopColor="#FF6A1A" stopOpacity="0" />
-        </linearGradient>
-        <filter id="ff-blur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="6" /></filter>
+        {light ? (
+          <linearGradient id="ff-g" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stopColor="#FFB38A" stopOpacity="0" />
+            <stop offset="0.3" stopColor="#FF8A4C" />
+            <stop offset="0.65" stopColor="#FFB45E" />
+            <stop offset="1" stopColor="#FF7A3D" stopOpacity="0" />
+          </linearGradient>
+        ) : (
+          <linearGradient id="ff-g" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stopColor="#E5484D" stopOpacity="0" />
+            <stop offset="0.3" stopColor="#FF5A1F" />
+            <stop offset="0.6" stopColor="#FFB547" />
+            <stop offset="0.8" stopColor="#FFE2A8" />
+            <stop offset="1" stopColor="#FF6A1A" stopOpacity="0" />
+          </linearGradient>
+        )}
+        <filter id="ff-blur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation={light ? 10 : 6} /></filter>
       </defs>
-      <g fill="none" stroke="url(#ff-g)" filter="url(#ff-blur)" opacity="0.55">
-        {PATHS.filter((_, i) => i % 3 === 0).map((p, i) => <path key={i} d={p.d} strokeWidth={p.w * 5} strokeOpacity={p.o * 0.6} />)}
-      </g>
-      <g fill="none" stroke="url(#ff-g)" strokeLinecap="round">
-        {PATHS.map((p, i) => <path key={i} d={p.d} strokeWidth={p.w} strokeOpacity={p.o} />)}
+      <g className="ff-drift">
+        {/* soft wide glow under the lines */}
+        <g fill="none" stroke="url(#ff-g)" filter="url(#ff-blur)" opacity={light ? 0.35 : 0.55}>
+          {PATHS.filter((_, i) => i % 3 === 0).map((p, i) => <path key={i} d={p.d} strokeWidth={p.w * (light ? 9 : 5)} strokeOpacity={p.o * 0.6} />)}
+        </g>
+        <g fill="none" stroke="url(#ff-g)" strokeLinecap="round">
+          {PATHS.map((p, i) => <path key={i} d={p.d} strokeWidth={light ? p.w * 0.9 : p.w} strokeOpacity={light ? p.o * 0.75 : p.o} />)}
+        </g>
       </g>
     </svg>
   );
