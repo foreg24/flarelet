@@ -258,8 +258,10 @@ type SavedAoi = { kind: "geolocation" } | { kind: "aoi"; aoi: Aoi };
 export function AppProvider({ children }: { children: ReactNode }) {
   // --- session ---
   const [session, setSessionState] = useState<Session | null>(() => {
+    // Guests live only here. For accounts, the last known profile is shown right away so the app never
+    // looks signed out while Firebase restores the sign-in; Firebase then confirms (or clears) it.
     const s = load<Session | null>("flarelet-session", null);
-    return s?.role === "guest" ? s : null; // accounts come back through Firebase below
+    return s?.role === "guest" || s?.uid ? s : null;
   });
   const [kit, setKitState] = useState<Kit | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -267,15 +269,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (user) {
       try {
         const p = await loadProfile(user);
-        setSessionState({ role: p.role, name: p.name, email: p.email, uid: p.uid, admin: p.admin, verified: p.verified });
+        const next: Session = { role: p.role, name: p.name, email: p.email, uid: p.uid, admin: p.admin, verified: p.verified };
+        setSessionState(next);
+        save("flarelet-session", next);
         if (p.prefs) setPrefsState((cur) => { const next = { ...cur, ...p.prefs }; save("flarelet-prefs", next); return next; });
         setKitState((await myKits(p.uid))[0] ?? null);
       } catch {
-        setSessionState({ role: "kit", name: user.email ?? "User", email: user.email ?? undefined, uid: user.uid });
+        // Profile unreachable (offline, slow network): keep what we knew about this account.
+        setSessionState((s) => (s?.uid === user.uid ? s : { role: "kit", name: user.email ?? "User", email: user.email ?? undefined, uid: user.uid }));
       }
     } else {
       setSessionState((s) => (s?.role === "guest" ? s : null));
       setKitState(null);
+      const stored = load<Session | null>("flarelet-session", null);
+      if (stored?.uid) save("flarelet-session", null);
     }
     setAuthReady(true);
   }, []);
@@ -369,7 +376,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setSession: (s) => {
       if (!s && auth.currentUser) signOut();
       setSessionState(s);
-      save("flarelet-session", s?.role === "guest" ? s : null);
+      save("flarelet-session", s);
     },
     kit,
     setKit: async (k) => {

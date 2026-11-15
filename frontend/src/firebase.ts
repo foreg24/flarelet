@@ -1,7 +1,7 @@
 // Firebase: accounts (Auth) and app records (Firestore). The web config is public by design;
 // access is controlled by the Firestore security rules in /firestore.rules.
 import { initializeApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
+import { browserLocalPersistence, browserPopupRedirectResolver, indexedDBLocalPersistence, initializeAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
@@ -16,7 +16,12 @@ const firebaseConfig = {
 };
 
 export const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
+// Keep the sign-in on this device until the person signs out: IndexedDB first, localStorage as a fallback
+// (some iPhone web views and installed apps block IndexedDB).
+export const auth = initializeAuth(app, {
+  persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+  popupRedirectResolver: browserPopupRedirectResolver,
+});
 export const db = getFirestore(app);
 
 /** Firebase error codes -> short messages people can act on. */
