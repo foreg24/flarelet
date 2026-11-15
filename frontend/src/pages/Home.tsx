@@ -7,15 +7,15 @@ import { InstallApp } from "../components/InstallApp";
 import { KitModal } from "../components/KitModal";
 import { LangSelect } from "../components/LangSelect";
 import { MapView } from "../components/MapView";
-import { addDaysIso, go, href, useApp, useHotspots, type Role } from "../state";
-import type { BBox } from "../types";
+import { api } from "../api";
+import { go, href, useApp, useAsync, type Role } from "../state";
 
-const WORLD: BBox = [-180, -60, 180, 75];
 
 /** Public home at "/". Signed-in accounts go straight to their workspace. */
 export default function Home() {
   const { setSession, session, authReady, status, coverage, theme, setTheme } = useApp();
-  const hs = useHotspots(status ? WORLD : null, addDaysIso(coverage.last, -2), coverage.last, 12000);
+  // The globe shows the last 24 h worldwide from FIRMS' global files (our database keeps full history only for some countries).
+  const hs = useAsync(status ? "global-fires" : null, () => api.globalFires());
   const [viewKit, setViewKit] = useState(false);
 
   const signedIn = authReady && !!session?.uid;
@@ -60,13 +60,13 @@ export default function Home() {
           <div className="hm-stats">
             <div><b>{rows ? `${(rows / 1e6).toFixed(0)}M` : "—"}</b><span>fire detections</span></div>
             <div><b>{years}+</b><span>years of data</span></div>
-            <div><b>{hs.data ? hs.data.total.toLocaleString("en-US") : "—"}</b><span>detections in the last 3 days</span></div>
+            <div><b>{hs.data ? hs.data.total.toLocaleString("en-US") : "—"}</b><span>fires detected worldwide in the last 24 hours</span></div>
           </div>
         </div>
         <div className="hm-globe">
           <div className="hm-globe-ring" aria-hidden />
           <MapView globe spin interactive tools="none" camera={{ center: [-62, -8], zoom: 2.05 }} hotspots={hs.data} clipToAoi={false} />
-          <span className="hm-globe-note"><i /> Fires detected in the last 3 days · drag to turn</span>
+          <span className="hm-globe-note"><i /> Fires detected worldwide in the last 24 hours · drag to turn</span>
         </div>
       </section>
 

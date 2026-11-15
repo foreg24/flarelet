@@ -128,6 +128,40 @@ def hotspots(
         raise HTTPException(404, f"dataset '{dataset}' has no data yet")
 
 
+_GLOBAL = {"at": 0.0, "data": None}
+_GLOBAL_LOCK = threading.Lock()
+
+
+@app.get("/api/fires/global")
+def fires_global(limit: Annotated[int, Query(ge=100, le=20000)] = 12000):
+    """Fires detected worldwide in the last 24 hours, straight from FIRMS' key-free global files
+    (MODIS and VIIRS NOAA-20), cached for 2 hours. Same shape as /api/hotspots; used by the home globe."""
+    import time
+
+    from .firms import NRT_FILE_BASE, NRT_FILES, normalize
+    with _GLOBAL_LOCK:
+        if _GLOBAL["data"] is None or time.time() - _GLOBAL["at"] > 7200:
+            import httpx
+            frames = []
+            with httpx.Client(timeout=90, follow_redirects=True) as http:
+                for sensor in ("MODIS", "VIIRS_NOAA20"):
+                    resp = http.get(f"{NRT_FILE_BASE}/{NRT_FILES[sensor].format(period='24h')}")
+                    resp.raise_for_status()
+                    df = normalize(pd.read_csv(io.StringIO(resp.text)))
+                    frames.append(df[df["conf"].isin(["n", "h"]) & (df["type"].isna() | (df["type"] == 0))][["lon", "lat", "acq_date", "sensor", "frp"]])
+            df = pd.concat(frames, ignore_index=True)
+            # Deterministic, spatially even sample: hash of the rounded position.
+            key = pd.util.hash_pandas_object(df[["lon", "lat"]].round(3), index=False)
+            df = df.assign(k=key).sort_values("k").drop(columns="k")
+            _GLOBAL["data"] = {"total": int(len(df)), "df": df}
+            _GLOBAL["at"] = time.time()
+        total, df = _GLOBAL["data"]["total"], _GLOBAL["data"]["df"].head(limit)
+    family = lambda s: "MODIS" if str(s).startswith("MODIS") else "VIIRS"
+    return {"total": total, "returned": len(df), "period": "24h",
+            "points": [[round(r.lon, 3), round(r.lat, 3), str(r.acq_date)[:10], family(r.sensor), None if pd.isna(r.frp) else round(float(r.frp), 1)]
+                       for r in df.itertuples()]}
+
+
 @app.post("/api/ingest/recent")
 def ingest_recent(
     west: Lon, south: Lat, east: Lon, north: Lat,

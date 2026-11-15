@@ -102,10 +102,7 @@ export function MapView(p: Props) {
     m.on("style.load", () => {
       if (latest.current.p.globe) {
         m.setProjection({ type: "globe" });
-        // Thin blue atmosphere around the globe, like the planet seen from orbit.
-        m.setSky({ "sky-color": "#2b6fd6", "horizon-color": "#bfe0ff", "fog-color": "#bfe0ff", "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.5,
-          "fog-ground-blend": 0.9, "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 1, 5, 1, 7, 0] } as never);
-        for (const id of ["continents", "countries", "cities"]) if (m.getLayer(id)) m.removeLayer(id);
+        for (const id of ["continents", "countries", "cities", "borders"]) if (m.getLayer(id)) m.removeLayer(id);
       }
       setReady((r) => r + 1);
     });

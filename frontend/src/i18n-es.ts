@@ -373,6 +373,8 @@ const exact: Record<string, string> = {
   ". Limitations: it predicts how much burning, not where a fire starts; skill drops with lead time;": ". Limitaciones: predice cuánta quema habrá, no dónde empieza un incendio; la precisión baja con la antelación;",
   "it uses observed weather, not a weather forecast.": "usa el clima observado, no un pronóstico del tiempo.", "no weather data is used yet.": "aún no usa datos de clima.",
   "Risk dots are probabilities, not detected fires.": "Los puntos de riesgo son probabilidades, no incendios detectados.",
+  "fires detected worldwide in the last 24 hours": "incendios detectados en el mundo en las últimas 24 horas",
+  "Fires detected worldwide in the last 24 hours · drag to turn": "Incendios detectados en el mundo en las últimas 24 horas · arrastra para girar",
   "More": "Más", "Main": "Principal", "Not signed in": "Sin sesión iniciada",
   "Unknown": "Desconocido", "Nov – Jan": "nov – ene",
 };

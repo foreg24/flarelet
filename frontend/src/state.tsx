@@ -406,7 +406,7 @@ export { aoiFromBBox, aoiFromRing };
 
 export interface Async<T> { data: T | null; loading: boolean; error: string | null }
 
-function useAsync<T>(key: string | null, fn: (signal: AbortSignal) => Promise<T>): Async<T> {
+export function useAsync<T>(key: string | null, fn: (signal: AbortSignal) => Promise<T>): Async<T> {
   const [state, setState] = useState<Async<T>>({ data: null, loading: !!key, error: null });
   useEffect(() => {
     if (!key) { setState({ data: null, loading: false, error: null }); return; }

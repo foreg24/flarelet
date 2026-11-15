@@ -40,6 +40,8 @@ export const api = {
   hotspots: (dataset: Dataset, bbox: BBox, start: string, end: string, minConf: Confidence, limit = 6000, signal?: AbortSignal) =>
     get<Hotspots>("/api/hotspots", { ...bboxParams(bbox), dataset, start, end, min_conf: minConf, limit: String(limit) }, signal),
   forecast: (bbox: BBox, signal?: AbortSignal) => get<ForecastResponse>("/api/forecast", bboxParams(bbox), signal),
+  /** Fires detected worldwide in the last 24 h (FIRMS global files, cached by the API). */
+  globalFires: () => get<Hotspots>("/api/fires/global", { limit: "12000" }),
   csvUrl: (p: CalendarParams, kind: "daily" | "monthly") =>
     `${BASE}/api/calendar.csv?${new URLSearchParams({ ...calendarQuery(p), kind })}`,
   ingestRecent: async (bbox: BBox, days = 7) => {

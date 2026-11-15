@@ -132,7 +132,78 @@ def load_oni(cache: Path = DATA_DIR / "raw" / "oni.txt") -> pd.Series:
     return df.set_index("month")["ANOM"].astype(float)
 
 
-def build_features(grid: pd.DataFrame, oni: pd.Series | None = None) -> pd.DataFrame:
+WEATHER_DIR = DATA_DIR / "raw" / "weather"
+WEATHER_FILES = {   # NOAA PSL monthly land grids at 0.5°, same tiles as the model
+    "prcp": ("precip.mon.mean.0.5x0.5.nc", "precip",
+             "https://downloads.psl.noaa.gov/Datasets/precl/0.5deg/precip.mon.mean.0.5x0.5.nc"),   # PREC/L, mm/day
+    "tair": ("air.mon.mean.nc", "air", "https://downloads.psl.noaa.gov/Datasets/ghcncams/air.mon.mean.nc"),  # GHCN-CAMS, K
+}
+WEATHER_BASE = ("2001-01-01", "2020-12-01")   # fixed normal period for anomalies
+WEATHER_FEATURES = ["prcp_anom1", "prcp_anom3", "prcp_anom6", "tair_anom1", "tair_anom3", "prcp_clim_target"]
+
+
+def load_weather(tiles: pd.DataFrame, start: str = "1999-07-01") -> pd.DataFrame:
+    """Monthly precipitation and air temperature for each tile (ti, tj), from NOAA PSL
+    (PREC/L and GHCN-CAMS, both on the same 0.5° grid as the tiles).
+    Training-only dependency: `uv run --with xarray --with netCDF4 ...`."""
+    import xarray as xr
+
+    lat_c = (tiles["ti"].to_numpy() + 0.5) * TILE_DEG
+    lon_c = ((tiles["tj"].to_numpy() + 0.5) * TILE_DEG) % 360
+    out = None
+    for name, (fname, var, url) in WEATHER_FILES.items():
+        path = WEATHER_DIR / fname
+        if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with httpx.stream("GET", url, timeout=600, follow_redirects=True) as r, open(path, "wb") as f:
+                for chunk in r.iter_bytes(1 << 20):
+                    f.write(chunk)
+        # Read the whole grid for the period once (a few hundred MB), then pick tiles with numpy:
+        # point-by-point selection straight from the compressed file is far too slow.
+        with xr.open_dataset(path) as ds:
+            da = ds[var].sel(time=slice(start, None))
+            arr = da.values.astype("float32")
+            lats, lons, times = da["lat"].values, da["lon"].values, da["time"].values
+        ii = np.abs(lats[None, :] - lat_c[:, None]).argmin(axis=1)
+        jj = np.abs(lons[None, :] - lon_c[:, None]).argmin(axis=1)
+        vals = arr[:, ii, jj]
+        del arr
+        df = pd.DataFrame(vals, index=pd.to_datetime(times), columns=pd.MultiIndex.from_frame(tiles[["ti", "tj"]]))
+        df.index.name = "month"
+        long = df.stack(["ti", "tj"], future_stack=True).rename(name).reset_index()
+        out = long if out is None else out.merge(long, on=["month", "ti", "tj"], how="outer")
+    out["month"] = out["month"].dt.to_period("M").dt.to_timestamp()
+    return out
+
+
+def weather_features(w: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Anomalies known at the end of each issue month (last 1, 3 and 6 months), and each tile's normal
+    precipitation by calendar month (how dry the target month usually is). The latest month or two may not
+    be published yet: the last available value is carried forward up to 2 months."""
+    w = w.sort_values(["ti", "tj", "month"]).copy()
+    full = pd.date_range(w["month"].min(), w["month"].max() + pd.DateOffset(months=2), freq="MS")
+    panel = w[["ti", "tj"]].drop_duplicates().merge(pd.DataFrame({"month": full}), how="cross")
+    w = panel.merge(w, on=["ti", "tj", "month"], how="left").sort_values(["ti", "tj", "month"]).reset_index(drop=True)
+    w[["prcp", "tair"]] = w.groupby(["ti", "tj"])[["prcp", "tair"]].ffill(limit=2)
+    w["moy"] = w["month"].dt.month
+    base = w[w["month"].between(*WEATHER_BASE)]
+    clim = base.groupby(["ti", "tj", "moy"])[["prcp", "tair"]].mean().rename(columns={"prcp": "p_clim", "tair": "t_clim"}).reset_index()
+    w = w.merge(clim, on=["ti", "tj", "moy"], how="left")
+    by = w.groupby(["ti", "tj"])
+    roll = lambda col, n: by[col].rolling(n, min_periods=n).mean().reset_index(level=[0, 1], drop=True)
+    p3, c3, p6, c6 = roll("prcp", 3), roll("p_clim", 3), roll("prcp", 6), roll("p_clim", 6)
+    eps = 0.05   # mm/day, keeps dry months finite
+    w["prcp_anom1"] = np.log((w["prcp"] + eps) / (w["p_clim"] + eps))
+    w["prcp_anom3"] = np.log((p3 + eps) / (c3 + eps))
+    w["prcp_anom6"] = np.log((p6 + eps) / (c6 + eps))
+    w["tair_anom1"] = w["tair"] - w["t_clim"]
+    w["tair_anom3"] = roll("tair", 3) - roll("t_clim", 3)
+    issue = w[["ti", "tj", "month", "prcp_anom1", "prcp_anom3", "prcp_anom6", "tair_anom1", "tair_anom3"]]
+    target = clim.assign(prcp_clim_target=np.log(clim["p_clim"] + eps))[["ti", "tj", "moy", "prcp_clim_target"]]
+    return issue, target
+
+
+def build_features(grid: pd.DataFrame, oni: pd.Series | None = None, weather: pd.DataFrame | None = None) -> pd.DataFrame:
     """One row per (tile, issue month t, horizon h): features known at the end of t,
     target = log1p(value) at t + h. Rows without a known target are kept (future)."""
     g = grid[["ti", "tj", "month", "value"]].copy()
@@ -187,6 +258,9 @@ def build_features(grid: pd.DataFrame, oni: pd.Series | None = None) -> pd.DataF
     feat["lat"] = (feat["ti"] + 0.5) * TILE_DEG
     feat["lon"] = (feat["tj"] + 0.5) * TILE_DEG
     feat["oni"] = feat["month"].map(oni) if oni is not None else np.nan
+    if weather is not None:
+        issue, target = weather_features(weather)
+        feat = feat.merge(issue, on=["ti", "tj", "month"], how="left").merge(target, on=["ti", "tj", "moy"], how="left")
     # "Above normal" = above the tile's typical (geometric-mean) level for that calendar month.
     feat["above"] = (feat["target"] > feat["clim"]).astype(float).where(feat["target"].notna())
     return feat.drop(columns=["clim_last", "sd_last"])
@@ -199,6 +273,7 @@ def train_and_evaluate(feat: pd.DataFrame, test_from: str = "2022-01-01") -> tup
     Returns metrics and the forecast for the latest issue month."""
     import lightgbm as lgb
 
+    cols = FEATURES + [c for c in WEATHER_FEATURES if c in feat.columns]
     known = feat.dropna(subset=["target", "clim", "lag1"])
     known = known[known["month"] >= "2002-01-01"]  # first year only feeds the climatology
     split = pd.Timestamp(test_from)
@@ -208,16 +283,16 @@ def train_and_evaluate(feat: pd.DataFrame, test_from: str = "2022-01-01") -> tup
 
     def fit(rows):
         reg = lgb.train({**params, "objective": "regression_l1"},
-                        lgb.Dataset(rows[FEATURES], rows["target"]), num_boost_round=400)
+                        lgb.Dataset(rows[cols], rows["target"]), num_boost_round=400)
         clf = lgb.train({**params, "objective": "binary"},
-                        lgb.Dataset(rows[FEATURES], rows["above"]), num_boost_round=400)
+                        lgb.Dataset(rows[cols], rows["above"]), num_boost_round=400)
         return reg, clf
 
     reg, clf = fit(train)
     metrics = {"test_from": test_from, "train_rows": len(train), "test_rows": len(test),
                "tiles": int(known[["ti", "tj"]].drop_duplicates().shape[0]), "by_horizon": {}}
-    pred = reg.predict(test[FEATURES])
-    prob = clf.predict(test[FEATURES])
+    pred = reg.predict(test[cols])
+    prob = clf.predict(test[cols])
     for h in HORIZONS:
         m = (test["h"] == h).to_numpy()
         y, p, c = test["target"].to_numpy()[m], pred[m], test["clim"].to_numpy()[m]
@@ -240,12 +315,12 @@ def train_and_evaluate(feat: pd.DataFrame, test_from: str = "2022-01-01") -> tup
     reg, clf = fit(known)
     latest = feat.loc[feat["lag1"].notna(), "month"].max()  # last month with data
     fut = feat[(feat["month"] == latest) & feat["lag1"].notna()].copy()
-    fut["expected"] = np.expm1(reg.predict(fut[FEATURES])).clip(min=0)
-    fut["p_above"] = clf.predict(fut[FEATURES])
+    fut["expected"] = np.expm1(reg.predict(fut[cols])).clip(min=0)
+    fut["p_above"] = clf.predict(fut[cols])
     fut["normal_value"] = np.expm1(fut["clim"])
     metrics["issued"] = latest.strftime("%Y-%m")
     metrics["importance"] = dict(sorted(
-        {f: int(v) for f, v in zip(FEATURES, reg.feature_importance("gain"))}.items(),
+        {f: int(v) for f, v in zip(cols, reg.feature_importance("gain"))}.items(),
         key=lambda kv: -kv[1]))
     out = fut[["ti", "tj", "lat", "lon", "h", "target_month", "expected", "normal_value", "p_above"]]
     return metrics, out.reset_index(drop=True)
@@ -288,7 +363,7 @@ def for_bbox(bbox) -> dict:
     nxt = sel[sel["h"] == min(HORIZONS)].set_index(["lon", "lat"])[["expected", "normal_value"]]
     tiles = tiles.join(nxt, on=["lon", "lat"])
     return {
-        "issued": metrics["issued"], "tile_deg": metrics["tile_deg"], "tiles_in_aoi": len(tiles),
+        "issued": metrics["issued"], "tile_deg": metrics["tile_deg"], "tiles_in_aoi": len(tiles), "weather": bool(metrics.get("weather")),
         "horizons": horizons,
         # [lon, lat, p_above h1..h3, expected h1, normal h1]
         "tiles": [[r[0], r[1], *[round(float(v), 3) for v in r[2:2 + len(HORIZONS)]],

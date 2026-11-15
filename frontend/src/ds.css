@@ -706,3 +706,8 @@
 /* Liquid Glass accent follows the brand (ember) instead of iOS blue. */
 :root, [data-theme="dark"], [data-theme="light"] { --lg-accent: #FF6A1A; }
 @media (max-width: 900px) { .ds-top-actions > * { flex-shrink: 0; } }
+/* globe v2: no outline ring, just a soft glow behind the planet */
+.hm-globe-ring { inset: 4%; border-radius: 50%; filter: blur(40px);
+  background: radial-gradient(closest-side, rgba(60, 130, 255, 0.28), rgba(255, 106, 26, 0.10) 70%, transparent 100%) !important; }
+.ds[data-theme="light"] .hm-globe-ring { background: radial-gradient(closest-side, rgba(60, 120, 220, 0.22), rgba(255, 138, 61, 0.12) 70%, transparent 100%) !important; }
+.hm-globe .map { box-shadow: none !important; }
