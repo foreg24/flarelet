@@ -3,7 +3,7 @@
 //   admins/{uid}  exists -> admin (created by hand in the Firebase console)
 //   kits/{code}   a registered kit, ownerUid = its owner
 import {
-  createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword,
+  GoogleAuthProvider, createUserWithEmailAndPassword, signInWithPopup, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword,
   signOut as fbSignOut, updateProfile, type User,
 } from "firebase/auth";
 import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from "firebase/firestore";
@@ -24,6 +24,16 @@ export async function signUp(email: string, password: string, name: string, role
 
 export async function signIn(email: string, password: string): Promise<User> {
   return (await signInWithEmailAndPassword(auth, email.trim(), password)).user;
+}
+
+/** Google sign-in; the first time, the account gets a kit-owner profile. */
+export async function signInWithGoogle(): Promise<User> {
+  const { user } = await signInWithPopup(auth, new GoogleAuthProvider());
+  const ref = doc(db, "users", user.uid);
+  if (!(await getDoc(ref)).exists()) {
+    await setDoc(ref, { name: user.displayName ?? user.email?.split("@")[0] ?? "User", email: user.email, role: "kit", created: serverTimestamp() });
+  }
+  return user;
 }
 
 export const signOut = () => fbSignOut(auth);
