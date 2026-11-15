@@ -175,7 +175,7 @@ export interface Kit {
 
 /** The team's demonstration kit, installed (virtually) in a field next to Aipe, Huila; it watches a 1 km radius. */
 export const DEMO_KIT: Omit<Kit, "owner" | "email" | "registered"> = {
-  id: "FLK-DEMO-0001", nickname: "Aipe field kit", lat: 3.2338, lon: -75.2486, areaName: "Aipe, Huila, Colombia",
+  id: "FLK-DEMO-0001", nickname: "Aipe field kit", lat: 3.3482, lon: -75.2446, areaName: "Aipe, Huila, Colombia",
   useCase: "research", alerts: { fire: true, high: true, system: true }, demo: true,
 };
 
