@@ -17,7 +17,7 @@ export default function About() {
         </p>
         <p style={{ marginBottom: 0 }}>
           Everything runs on free services: NASA FIRMS and GIBS, NOAA's ENSO index, OpenFreeMap, Vercel, Render and
-          Hugging Face. The kit readings and the emergency resources shown in the app are demo data.
+          Hugging Face. The demonstration kit's readings are simulated.
         </p>
       </section>
       <div className="fx-panel"><MethodCard res={cal.data} /></div>

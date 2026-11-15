@@ -5,23 +5,24 @@ import { onAuthStateChanged } from "firebase/auth";
 import { api } from "./api";
 import { deleteKit, loadProfile, myKits, savePrefs, saveKit, signOut } from "./account";
 import { auth } from "./firebase";
+import { tr } from "./i18n";
 import { aoiFromBBox, aoiFromRing, boxAround, type Aoi } from "./geo";
 import type { BBox, CalendarResponse, ForecastResponse, Hotspots, Status } from "./types";
 
 // ---------- routing (real paths; Vercel serves index.html for every app path) ----------
 
 export type Route =
-  | "landing" | "signin" | "signup" | "overview" | "map" | "calendar" | "forecast" | "analysis"
+  | "home" | "signin" | "signup" | "overview" | "map" | "calendar" | "forecast" | "analysis"
   | "kit" | "kit-register" | "alerts" | "account" | "settings"
   | "ops" | "ops-fires" | "ops-risk" | "ops-incidents" | "ops-alerts" | "ops-reports" | "ops-access"
   | "admin" | "about" | "privacy" | "terms" | "explorer" | "notfound";
 
-const ROUTES: Route[] = ["landing", "signin", "signup", "overview", "map", "calendar", "forecast", "analysis", "kit",
+const ROUTES: Route[] = ["home", "signin", "signup", "overview", "map", "calendar", "forecast", "analysis", "kit",
   "kit-register", "alerts", "account", "settings", "ops", "ops-fires", "ops-risk", "ops-incidents", "ops-alerts",
   "ops-reports", "ops-access", "admin", "about", "privacy", "terms", "explorer"];
 
 export const TITLES: Partial<Record<Route, string>> = {
-  landing: "Wildfire intelligence", signin: "Sign in", signup: "Create account", overview: "Overview", map: "Map",
+  home: "Wildfire intelligence", signin: "Sign in", signup: "Create account", overview: "Overview", map: "Map",
   calendar: "Calendar", forecast: "Forecast", analysis: "Analysis", kit: "My Kit", "kit-register": "Pair a kit",
   alerts: "Alerts", account: "Account", settings: "Settings", ops: "Operations", "ops-fires": "Active fires",
   "ops-risk": "Extreme risk", "ops-incidents": "Incidents", "ops-alerts": "Operations alerts", "ops-reports": "Reports",
@@ -29,7 +30,7 @@ export const TITLES: Partial<Record<Route, string>> = {
   explorer: "Classic dashboard", notfound: "Page not found",
 };
 
-export const path = (r: Route) => (r === "landing" ? "/" : `/${r}`);
+export const path = (r: Route) => (r === "home" ? "/" : `/${r}`);
 export const href = path;
 
 function parse(): Route {
@@ -39,7 +40,7 @@ function parse(): Route {
     window.history.replaceState(null, "", legacy ? `/${legacy === "emergency" ? "ops" : legacy}` : "/");
   }
   const r = window.location.pathname.replace(/^\/+|\/+$/g, "");
-  if (!r) return "landing";
+  if (!r) return "home";
   if (r === "emergency") return "ops";
   return ROUTES.includes(r as Route) ? (r as Route) : "notfound";
 }
@@ -67,8 +68,8 @@ export function useRoute(): Route {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as HTMLElement).closest("a");
       if (!a || a.target || a.hasAttribute("download") || a.origin !== window.location.origin) return;
-      const r = a.pathname.replace(/^\/+|\/+$/g, "") || "landing";
-      if (r !== "landing" && !ROUTES.includes(r as Route)) return;
+      const r = a.pathname.replace(/^\/+|\/+$/g, "") || "home";
+      if (r !== "home" && !ROUTES.includes(r as Route)) return;
       e.preventDefault();
       window.history.pushState(null, "", a.pathname + a.search);
       on();
@@ -78,7 +79,8 @@ export function useRoute(): Route {
     document.addEventListener("click", click);
     return () => { window.removeEventListener("popstate", on); window.removeEventListener(NAV_EVENT, on); document.removeEventListener("click", click); };
   }, []);
-  useEffect(() => { document.title = `${TITLES[route] ?? "Flarelet"} · Flarelet`; }, [route]);
+  const lang = useContext(Ctx)?.prefs.lang;
+  useEffect(() => { document.title = `${tr(TITLES[route] ?? "Flarelet")} · Flarelet`; }, [route, lang]);
   return route;
 }
 
@@ -167,15 +169,38 @@ export interface Kit {
   useCase: "citizen" | "research" | "emergency";
   alerts: { fire: boolean; high: boolean; system: boolean };
   registered: string;
+  /** Reserved demonstration kit (admins only): its readings are simulated and labelled as such. */
+  demo?: boolean;
 }
+
+/** The team's demonstration kit, installed (virtually) in a field in Campoalegre, Huila, near Neiva. */
+export const DEMO_KIT: Omit<Kit, "owner" | "email" | "registered"> = {
+  id: "FLK-DEMO-0001", nickname: "Campoalegre field kit", lat: 2.6856, lon: -75.3398, areaName: "Campoalegre, Huila, Colombia",
+  useCase: "research", alerts: { fire: true, high: true, system: true }, demo: true,
+};
+
+export const KIT_CODE = /^FLK-\d{4}-\d{4}$/;
 
 export type GeoStatus = "idle" | "pending" | "granted" | "denied" | "unavailable";
 export type Theme = "dark" | "light";
 
 /** Personal preferences (kept in this browser, and in the account when signed in). */
+export type Lang = "en" | "es";
+
 export interface Prefs {
+  lang: Lang;
   themeMode: "dark" | "light" | "system";
-  textSize: "s" | "m" | "l";
+  textSize: "s" | "m" | "l" | "xl";
+  font: "default" | "hyperlegible" | "dyslexic";
+  lineHeight: "normal" | "relaxed" | "loose";
+  wideSpacing: boolean;        // extra letter and word spacing
+  brightness: number;          // percent, 70–130
+  saturation: number;          // percent, 0–150 (0 = greyscale)
+  colorVision: "none" | "protan" | "deutan" | "tritan" | "mono";
+  underlineLinks: boolean;
+  bigCursor: boolean;
+  strongFocus: boolean;
+  reduceTransparency: boolean;
   reduceMotion: boolean;
   highContrast: boolean;
   colorSafe: boolean;          // colour-blind-safe fire palette
@@ -183,8 +208,11 @@ export interface Prefs {
   notify: { forecast: boolean; kit: boolean; data: boolean };
 }
 
+const browserLang = (): Lang => (typeof navigator !== "undefined" && navigator.language?.toLowerCase().startsWith("es") ? "es" : "en");
+
 export const DEFAULT_PREFS: Prefs = {
-  themeMode: "dark", textSize: "m", reduceMotion: false, highContrast: false, colorSafe: false,
+  lang: browserLang(), themeMode: "dark", textSize: "m", font: "default", lineHeight: "normal", wideSpacing: false, brightness: 100, saturation: 100,
+  colorVision: "none", underlineLinks: false, bigCursor: false, strongFocus: false, reduceTransparency: false, reduceMotion: false, highContrast: false, colorSafe: false,
   defaultRegion: "rondonia", notify: { forecast: true, kit: true, data: true },
 };
 

@@ -2,12 +2,17 @@ import { Suspense, lazy, useEffect } from "react";
 import { AppProvider, go, useApp, useRoute, type Route } from "./state";
 import { FeedbackProvider } from "./components/Feedback";
 import { FlameTrail } from "./components/FlameTrail";
-import Landing from "./pages/Landing";
+import Home from "./pages/Home";
 import Overview from "./pages/Overview";
 import MapPage from "./pages/MapPage";
 import SignIn from "./pages/SignIn";
 import { NotFound, Privacy, Terms } from "./pages/Static";
 import type { OpsSection } from "./pages/Ops";
+import { setLanguage } from "./i18n";
+import "@fontsource/atkinson-hyperlegible/400.css";
+import "@fontsource/atkinson-hyperlegible/700.css";
+import "@fontsource/opendyslexic/400.css";
+import "@fontsource/opendyslexic/700.css";
 import "./ds.css";
 import "./ds-compat.css";
 
@@ -41,6 +46,13 @@ function Pages() {
     if (route !== "explorer") document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0B0B0C" : "#F7F7F5");
   }, [route, theme]);
+  useEffect(() => { setLanguage(prefs.lang); }, [prefs.lang]);
+  useEffect(() => {
+    // Brightness and saturation apply to the whole page (on the root element, so fixed layers keep working).
+    const f = [prefs.brightness !== 100 && `brightness(${prefs.brightness}%)`, prefs.saturation !== 100 && `saturate(${prefs.saturation}%)`,
+      prefs.colorVision === "mono" && "grayscale(1)"].filter(Boolean).join(" ");
+    document.documentElement.style.filter = f;
+  }, [prefs.brightness, prefs.saturation, prefs.colorVision]);
   useEffect(() => {
     if (!authReady) return;
     if (PROTECTED.includes(route) && !session?.uid) go("signin", route);
@@ -50,7 +62,7 @@ function Pages() {
   if (route === "explorer") return <Suspense fallback={null}><div className="explorer"><Explorer /></div></Suspense>;
   const page = (() => {
     switch (route) {
-      case "landing": return <Landing />;
+      case "home": return <Home />;
       case "signin": return <SignIn mode="signin" />;
       case "signup": return <SignIn mode="signup" />;
       case "overview": return <Overview />;
@@ -74,7 +86,9 @@ function Pages() {
   })();
   return (
     <div className="ds" data-theme={theme} data-text={prefs.textSize} data-contrast={prefs.highContrast ? "high" : undefined}
-      data-motion={prefs.reduceMotion ? "reduce" : undefined}>
+      data-motion={prefs.reduceMotion ? "reduce" : undefined} data-font={prefs.font} data-lh={prefs.lineHeight} data-spacing={prefs.wideSpacing ? "wide" : undefined}
+      data-cvd={prefs.colorVision} data-underline={prefs.underlineLinks ? "on" : undefined} data-cursor={prefs.bigCursor ? "big" : undefined}
+      data-focus={prefs.strongFocus ? "strong" : undefined} data-solid={prefs.reduceTransparency ? "on" : undefined}>
       <FeedbackProvider>
         <Suspense fallback={<div className="loading" style={{ padding: 32 }}><span className="spinner" /> Loading…</div>}>{page}</Suspense>
       </FeedbackProvider>

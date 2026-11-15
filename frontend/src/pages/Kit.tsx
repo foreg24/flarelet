@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  BatteryWarning, Bell, CircleCheck, Cpu, Droplets, Gauge, QrCode, Radio, RefreshCw, ShieldAlert, ShieldCheck, Thermometer, WifiOff, Wind,
+  BatteryFull, BatteryWarning, Bell, FlaskConical, CircleCheck, Cpu, Droplets, Gauge, QrCode, Radio, RefreshCw, ShieldAlert, ShieldCheck, Thermometer, WifiOff, Wind,
 } from "lucide-react";
 import { EChart, type Option } from "../components/EChart";
 import { useConfirm } from "../components/Feedback";
@@ -9,7 +9,7 @@ import { MapView } from "../components/MapView";
 import { longDate } from "../format";
 import { aoiFromBBox, boxAround } from "../geo";
 import { Shell } from "../layout/Shell";
-import { addDaysIso, go, href, useApp, useForecast, useHotspots, type Kit } from "../state";
+import { DEMO_KIT, addDaysIso, go, href, useApp, useForecast, useHotspots, type Kit } from "../state";
 import type { Hotspots } from "../types";
 import { nf } from "./common";
 
@@ -28,6 +28,16 @@ function dailyCounts(h: Hotspots | null, k: Kit, end: string, days: number) {
   return { dates, counts: dates.map((d) => n.get(d)!) };
 }
 
+/** Simulated readings for the demonstration kit only: a smooth daily cycle for a warm valley (Campoalegre, Huila). */
+function demoReadings(k: Kit) {
+  if (!k.demo) return null;
+  const now = new Date(), h = now.getUTCHours() - 5 + now.getMinutes() / 60;   // Colombia time
+  const day = Math.sin(((h - 9) / 24) * 2 * Math.PI);                              // peaks mid-afternoon
+  const wobble = Math.sin(now.getTime() / 7.3e5) * 0.5;
+  return { t: 26.5 + 5.5 * day + wobble, h: 64 - 16 * day + wobble * 3, pm: 11 + 4 * Math.max(0, day) + wobble * 2, w: 2.6 + 1.4 * Math.max(0, day) + wobble,
+    battery: 86 + Math.round(Math.max(0, day) * 8), ago: 1 + (now.getMinutes() % 5) };
+}
+
 function activityOption(dates: string[], counts: number[], dark: boolean): Option {
   const axis = dark ? "#71717A" : "#8A8A92", grid = dark ? "#222" : "#E7E5E1";
   return {
@@ -40,7 +50,7 @@ function activityOption(dates: string[], counts: number[], dark: boolean): Optio
   };
 }
 
-function Onboarding({ onView }: { onView: () => void }) {
+function Onboarding({ onView, onDemo }: { onView: () => void; onDemo: () => void }) {
   const { session } = useApp();
   return (
     <div className="g12">
@@ -58,8 +68,9 @@ function Onboarding({ onView }: { onView: () => void }) {
         </ol>
         <div className="row" style={{ marginTop: 20 }}>
           {session?.uid ? <a className="btn primary lg" href={href("kit-register")}><QrCode /> Pair a kit</a>
-            : <a className="btn primary lg" href={href("landing")}>Sign in to pair a kit</a>}
+            : <a className="btn primary lg" href={href("signin")}>Sign in to pair a kit</a>}
           <a className="btn lg ghost" href={href("about")}>How it works</a>
+          {session?.admin && <button className="btn lg" onClick={onDemo}><FlaskConical /> Use demo kit</button>}
         </div>
       </section>
       <section className="card c5" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, minHeight: 320, textAlign: "center" }}>
@@ -85,8 +96,13 @@ export default function KitPage() {
   const confirm = useConfirm();
 
   const { dates, counts } = useMemo(() => (kit ? dailyCounts(hs.data, kit, coverage.last, 30) : { dates: [], counts: [] }), [hs.data, kit, coverage.last]);
+  const useDemo = async () => {
+    if (!session?.uid) return;
+    if (kit) await setKit(null);
+    await setKit({ ...DEMO_KIT, owner: session.name, email: session.email ?? "", registered: new Date().toISOString().slice(0, 10) });
+  };
   const modal = viewKit && <KitModal onClose={() => setViewKit(false)} />;
-  if (!kit) return <Shell route="kit" title="My Kit"><Onboarding onView={() => setViewKit(true)} />{modal}</Shell>;
+  if (!kit) return <Shell route="kit" title="My Kit"><Onboarding onView={() => setViewKit(true)} onDemo={useDemo} />{modal}</Shell>;
 
   const last24 = counts[counts.length - 1] ?? 0;
   const last7 = counts.slice(-7).reduce((a, b) => a + b, 0);
@@ -97,11 +113,17 @@ export default function KitPage() {
   const toggleAlert = async (k: keyof Kit["alerts"]) => { setSaving(true); try { await setKit({ ...kit, alerts: { ...kit.alerts, [k]: !kit.alerts[k] } }); } finally { setSaving(false); } };
 
   const seg = <div className="seg">{[7, 30].map((d) => <button key={d} aria-pressed={span === d} onClick={() => setSpan(d)}>Last {d} days</button>)}</div>;
-  const readings: [typeof Radio, string][] = [[Thermometer, "Temperature"], [Droplets, "Humidity"], [Wind, "PM2.5 (smoke)"], [Gauge, "Wind"]];
+  const demo = demoReadings(kit);
+  const readings: [typeof Radio, string, string][] = [[Thermometer, "Temperature", demo ? `${demo.t.toFixed(1)} °C` : "—"], [Droplets, "Humidity", demo ? `${Math.round(demo.h)}%` : "—"],
+    [Wind, "PM2.5 (smoke)", demo ? `${Math.round(demo.pm)} µg/m³` : "—"], [Gauge, "Wind", demo ? `${demo.w.toFixed(1)} m/s` : "—"]];
 
   return (
     <Shell route="kit" title="My Kit" actions={<><span className="btn mono" style={{ cursor: "default" }}><Cpu /> {kit.id}</span>{seg}</>}>
       <div className="g12">
+        {session?.admin && !kit.demo && (
+          <div className="ds-banner c12"><FlaskConical size={16} color="var(--ember)" /><span>Admin: switch to the demonstration kit in Campoalegre, Huila.</span>
+            <span className="spacer" /><button className="btn sm" onClick={useDemo}>Use demo kit</button></div>
+        )}
         <section className="card c4 row" style={{ flexWrap: "nowrap", gap: 16, alignItems: "center" }}>
           <button onClick={() => setViewKit(true)} title="View the kit in 3D" aria-label="View the kit in 3D"
             style={{ width: 84, height: 84, borderRadius: 14, background: "var(--surface-3)", display: "grid", placeItems: "center", flexShrink: 0, border: "1px solid var(--line-2)", cursor: "pointer" }}>
@@ -111,10 +133,10 @@ export default function KitPage() {
             <div className="mono" style={{ fontSize: 18, fontWeight: 500 }}>{kit.id}</div>
             <div style={{ fontSize: 13 }}>{kit.nickname}</div>
             <div className="row" style={{ marginTop: 8, gap: 8 }}>
-              <span className="pill"><WifiOff size={12} /> Not connected</span>
-              <span className="row faint" style={{ fontSize: 12, gap: 4 }}><BatteryWarning size={14} /> —</span>
+              {demo ? <span className="pill success"><Radio size={12} /> Online · demo</span> : <span className="pill"><WifiOff size={12} /> Not connected</span>}
+              <span className="row faint" style={{ fontSize: 12, gap: 4 }}>{demo ? <><BatteryFull size={14} /> {demo.battery}%</> : <><BatteryWarning size={14} /> —</>}</span>
             </div>
-            <div className="faint" style={{ fontSize: 11.5, marginTop: 4 }}><RefreshCw size={11} /> Last sync: never</div>
+            <div className="faint" style={{ fontSize: 11.5, marginTop: 4 }}><RefreshCw size={11} /> Last sync: {demo ? `${demo.ago} min ago` : "never"}</div>
           </div>
         </section>
 
@@ -132,17 +154,18 @@ export default function KitPage() {
         </section>
 
         <section className="card c5">
-          <div className="card-h"><h3>Live readings</h3><span className="spacer" /><span className="pill">Waiting for the kit</span></div>
+          <div className="card-h"><h3>Live readings</h3><span className="spacer" />{demo ? <span className="pill ember">Demo kit · simulated</span> : <span className="pill">Waiting for the kit</span>}</div>
           <div className="g12" style={{ gap: 8 }}>
-            {readings.map(([Icon, label]) => (
+            {readings.map(([Icon, label, value]) => (
               <div key={label} className="c3" style={{ textAlign: "center", padding: "10px 4px", border: "1px solid var(--line)", borderRadius: "var(--r)" }}>
                 <Icon size={18} className="faint" />
-                <div className="mono" style={{ fontSize: 18, marginTop: 4 }}>—</div>
+                <div style={{ fontSize: 18, fontWeight: 650, marginTop: 4 }}>{value}</div>
                 <div className="faint" style={{ fontSize: 11 }}>{label}</div>
               </div>
             ))}
           </div>
-          <p className="faint" style={{ fontSize: 11.5, marginTop: 8 }}>Device measurements appear once the kit uploads its first reading. Nothing here is simulated.</p>
+          <p className="faint" style={{ fontSize: 11.5, marginTop: 8 }}>{demo ? "This is the team's demonstration kit: readings are simulated so the screen can be shown. Real kits show their own uploads here."
+            : "Device measurements appear once the kit uploads its first reading. Nothing here is simulated."}</p>
         </section>
 
         <section className="card c5">

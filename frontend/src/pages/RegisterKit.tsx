@@ -1,68 +1,77 @@
 import { useState, type FormEvent } from "react";
-import {
-  ArrowRight, CloudUpload, Flame, MapPin, QrCode, ScanLine, Shield, Siren, Sun, TrendingUp, Users, Wifi, Layers,
-} from "lucide-react";
-import { Shell } from "../layout/Shell";
+import { ArrowRight, Camera, CheckCircle2, Crosshair, FlaskConical, Layers, QrCode, Siren, Users } from "lucide-react";
+import { QrScanner } from "../components/QrScanner";
 import { authMessage } from "../firebase";
-import { REGIONS, go, href, useApp, type Kit } from "../state";
+import { Shell } from "../layout/Shell";
+import { DEMO_KIT, KIT_CODE, go, href, useApp, type Kit } from "../state";
 
 type UseCase = Kit["useCase"];
-
 const USE_CASES: { id: UseCase; label: string; text: string; icon: typeof Users }[] = [
   { id: "citizen", label: "Citizen", text: "Community monitoring", icon: Users },
   { id: "research", label: "Research", text: "Data for studies and analysis", icon: Layers },
   { id: "emergency", label: "Emergency", text: "Rapid detection and response", icon: Siren },
 ];
 
-const centre = (b: [number, number, number, number]) => ({ lon: +((b[0] + b[2]) / 2).toFixed(3), lat: +((b[1] + b[3]) / 2).toFixed(3) });
+/** A kit's QR holds its code, alone or inside a link (…?kit=FLK-2026-0042). */
+const codeFrom = (text: string) => text.toUpperCase().match(/FLK-(\d{4}-\d{4}|DEMO-\d{4})/)?.[0] ?? null;
 
 export default function RegisterKit() {
-  const { setKit, session, authReady } = useApp();
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const { setKit, session, authReady, myLocation, locate } = useApp();
   const [code, setCode] = useState("");
-  const [scanning, setScanning] = useState(false);
-  const [name, setName] = useState(session?.name && session.name !== "New kit owner" ? session.name : "");
-  const [email, setEmail] = useState(session?.email ?? "");
+  const [camera, setCamera] = useState(false);
+  const [scanMsg, setScanMsg] = useState<string | null>(null);
   const [nickname, setNickname] = useState("");
-  const [regionId, setRegionId] = useState(REGIONS[0].id);
-  const [useCase, setUseCase] = useState<UseCase>("research");
-  const [alerts, setAlerts] = useState({ fire: true, high: true, system: false });
+  const [lat, setLat] = useState("");
+  const [lon, setLon] = useState("");
+  const [areaName, setAreaName] = useState("");
+  const [useCase, setUseCase] = useState<UseCase>("citizen");
+  const [alerts, setAlerts] = useState({ fire: true, high: true, system: true });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const verified = /^FLK-\d{4}-\d{4}$/.test(code);
-  const formOk = verified && name.trim() && email.includes("@") && nickname.trim();
-  const step = !verified ? 1 : !formOk ? 3 : 3;
+  const admin = !!session?.admin;
+  const demoCode = /^FLK-DEMO-/.test(code);
+  const valid = KIT_CODE.test(code) || (demoCode && admin);
+  const latN = Number(lat), lonN = Number(lon);
+  const placed = lat !== "" && lon !== "" && Math.abs(latN) <= 90 && Math.abs(lonN) <= 180;
+  const ready = valid && nickname.trim() && placed;
 
-  const scan = () => {
-    // No camera access in the demo: "scanning" yields a demo kit code.
-    setScanning(true);
-    window.setTimeout(() => {
-      setCode(`FLK-2026-${String(Math.floor(1000 + Math.random() * 9000))}`);
-      setScanning(false);
-    }, 1400);
+  const onScan = (text: string) => {
+    setCamera(false);
+    const c = codeFrom(text);
+    if (!c) { setScanMsg("That QR code isn't from a Flarelet kit."); return; }
+    setScanMsg(null); setCode(c);
   };
 
-  const submit = async (e: FormEvent) => {
+  const useHere = () => {
+    if (myLocation) { setLat(myLocation[1].toFixed(5)); setLon(myLocation[0].toFixed(5)); return; }
+    locate();
+    navigator.geolocation?.getCurrentPosition((p) => { setLat(p.coords.latitude.toFixed(5)); setLon(p.coords.longitude.toFixed(5)); },
+      () => setError("Location permission was denied. Type the coordinates instead."));
+  };
+
+  const save = async (k: Kit) => {
+    setBusy(true); setError(null);
+    try { await setKit(k); go("kit"); }
+    catch (err) { setError(authMessage(err) === "You don't have access to this." ? "This kit is already registered to another account." : authMessage(err)); }
+    finally { setBusy(false); }
+  };
+
+  const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!formOk) return;
-    const region = REGIONS.find((r) => r.id === regionId)!;
-    try {
-      await setKit({
-        id: code, nickname: nickname.trim(), owner: name.trim(), email: email.trim(), ...centre(region.bbox),
-        areaName: `${region.name}, ${region.country}`, useCase, alerts, registered: new Date().toISOString().slice(0, 10),
-      });
-      go("kit");
-    } catch (err) {
-      setSaveError(authMessage(err) === "You don't have access to this." ? "This kit code is already registered to another account." : authMessage(err));
-    }
+    if (!ready || !session?.uid) return;
+    save({ id: code, nickname: nickname.trim(), owner: session.name, email: session.email ?? "", lat: +latN.toFixed(5), lon: +lonN.toFixed(5),
+      areaName: areaName.trim() || `${latN.toFixed(3)}, ${lonN.toFixed(3)}`, useCase, alerts, registered: new Date().toISOString().slice(0, 10) });
   };
+
+  const useDemo = () => session?.uid && save({ ...DEMO_KIT, owner: session.name, email: session.email ?? "", registered: new Date().toISOString().slice(0, 10) });
 
   if (authReady && !session?.uid) {
     return (
       <Shell route="kit-register" title="Pair a kit">
-        <div className="mn-card" style={{ maxWidth: 440 }}>
-          <h2>Sign in to register a kit</h2>
-          <p>Kits are linked to your account so their alerts and readings follow you.</p>
-          <a className="mn-btn primary" href={href("landing")}>Sign in or create an account</a>
+        <div className="card empty" style={{ maxWidth: 460 }}>
+          <b>Sign in to pair a kit</b>Kits are linked to your account so their alerts and readings follow you.
+          <a className="btn primary" href={href("signin")}>Sign in or create an account</a>
         </div>
       </Shell>
     );
@@ -70,95 +79,69 @@ export default function RegisterKit() {
 
   return (
     <Shell route="kit-register" title="Pair a kit">
-      <p className="muted">Connect your Flarelet monitoring kit to your account in three steps.</p>
-      <div className="fx-steps">
-        <div className={verified ? "done" : "on"}><i>1</i><b>Scan QR code</b><span>Scan or enter the kit's code</span></div>
-        <div className={verified ? "done" : ""}><i>2</i><b>Verify device</b><span>Confirm the kit details</span></div>
-        <div className={step === 3 && verified ? "on" : ""}><i>3</i><b>Choose area and role</b><span>Set up your monitoring area and use case</span></div>
+      <div className="steps">
+        <div className={valid ? "done" : "on"}><i>{valid ? <CheckCircle2 /> : 1}</i><b>Scan the QR code</b><span>Or type the kit's code</span></div>
+        <div className={valid && placed ? "done" : valid ? "on" : ""}><i>{valid && placed ? <CheckCircle2 /> : 2}</i><b>Place it</b><span>Where the kit is installed</span></div>
+        <div className={ready ? "on" : ""}><i>3</i><b>Name and alerts</b><span>How you want to be notified</span></div>
       </div>
 
-      <form className="fx-grid-overview" onSubmit={submit}>
-        <section className="fx-panel" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 18 }}>
-          <div>
-            <h2 style={{ fontSize: 26 }}>Your Flarelet Kit</h2>
-            <p className="sub" style={{ lineHeight: 1.5 }}>A rugged, solar-powered node that adds local readings to the satellite picture of your area.</p>
-            <div className="fx-list">
-              <div><Wifi size={20} color="var(--fx-orange-2)" /><div className="t"><b>Real-time detection</b></div></div>
-              <div><Sun size={20} color="var(--fx-orange-2)" /><div className="t"><b>Solar powered</b></div></div>
-              <div><Shield size={20} color="var(--fx-orange-2)" /><div className="t"><b>Rugged &amp; field-ready</b></div></div>
-              <div><CloudUpload size={20} color="var(--fx-orange-2)" /><div className="t"><b>Automatic data upload</b></div></div>
+      <form className="g12" onSubmit={submit}>
+        <section className="card c5">
+          <div className="card-h"><QrCode size={16} className="faint" /><h3>Kit code</h3></div>
+          {camera ? <QrScanner onCode={onScan} onClose={() => setCamera(false)} /> : (
+            <div className="qr-idle">
+              {valid ? <><CheckCircle2 size={40} color="var(--success)" /><b className="mono" style={{ fontSize: 18 }}>{code}</b>
+                <span className="faint">{demoCode ? "Demonstration kit (admin)" : "Flarelet Kit · code format verified"}</span></>
+                : <><QrCode size={56} className="faint" /><span className="muted">Scan the QR code on the side of the kit.</span></>}
+              <button type="button" className={`btn ${valid ? "" : "primary"} lg`} onClick={() => { setScanMsg(null); setCamera(true); }}><Camera /> {valid ? "Scan again" : "Open camera"}</button>
             </div>
-          </div>
-          <div className="fx-panel" style={{ background: "rgba(5,7,12,0.6)" }}>
-            <div style={{ display: "flex", gap: 8 }}>
-              <span className="fx-chip" style={{ borderColor: "var(--fx-orange)" }}><ScanLine size={16} /> Scan QR</span>
+          )}
+          {scanMsg && <p role="alert" style={{ color: "var(--danger)", fontSize: 13, marginTop: 8 }}>{scanMsg}</p>}
+          <label className="field" style={{ marginTop: 14 }}>Or type the code
+            <input className="input mono" placeholder="FLK-2026-0042" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().trim())} aria-label="Kit code" />
+          </label>
+          {code && !valid && <p className="faint" style={{ fontSize: 12.5, marginTop: 6 }}>
+            {demoCode ? "Demo kits are reserved for the Flarelet team." : "The code looks like FLK-2026-0042 (printed under the QR)."}</p>}
+          {admin && (
+            <div className="ds-banner" style={{ marginTop: 16 }}>
+              <FlaskConical size={16} color="var(--ember)" />
+              <span>Admin: link the demonstration kit installed in Campoalegre, Huila.</span><span className="spacer" />
+              <button type="button" className="btn sm" onClick={useDemo} disabled={busy}>Use demo kit</button>
             </div>
-            <div className="fx-qr">
-              {verified ? <div style={{ textAlign: "center" }}><QrCode size={70} color="#3ddc74" /><b style={{ display: "block", marginTop: 8 }}>{code}</b></div>
-                : <QrCode size={110} color={scanning ? "#ff9a3c" : "#3a4152"} />}
-            </div>
-            {verified ? (
-              <table className="fx-table">
-                <tbody>
-                  <tr><td>Kit ID</td><td>{code}</td></tr>
-                  <tr><td>Model</td><td>Flarelet Kit v2</td></tr>
-                  <tr><td>Firmware</td><td>v2.4.1</td></tr>
-                  <tr><td>Status</td><td style={{ color: "#3ddc74" }}>Verified (demo)</td></tr>
-                </tbody>
-              </table>
-            ) : (
-              <>
-                <p className="fx-muted" style={{ textAlign: "center" }}>Point your camera at the QR code on your Flarelet kit.</p>
-                <button type="button" className="fx-btn" style={{ width: "100%" }} onClick={scan} disabled={scanning}>
-                  <ScanLine size={18} /> {scanning ? "Scanning…" : "Scan QR (demo)"}
-                </button>
-                <input className="fx-input" style={{ width: "100%", marginTop: 10 }} placeholder="or type the code, e.g. FLK-2026-0042"
-                  value={code} onChange={(e) => setCode(e.target.value.toUpperCase().trim())} />
-              </>
-            )}
-          </div>
+          )}
         </section>
 
-        <section className="fx-panel">
-          <h2>Your profile &amp; monitoring setup</h2>
-          <p className="sub">Saved to your Flarelet account.</p>
-          <div className="fx-form">
-            <label>Full name *<input className="fx-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" /></label>
-            <label>Email *<input className="fx-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.org" /></label>
-            <label className="full">Device nickname *<input className="fx-input" value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder='e.g. "Ridge Kit"' /></label>
-            <label className="full">Monitored area *
-              <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <MapPin size={18} color="var(--fx-orange-2)" />
-                <select className="fx-input" style={{ flex: 1 }} value={regionId} onChange={(e) => setRegionId(e.target.value)}>
-                  {REGIONS.map((r) => <option key={r.id} value={r.id}>{r.name}, {r.country}</option>)}
-                </select>
-              </span>
-            </label>
-            <div className="full">
-              <label>Role / use case *</label>
-              <div className="fx-choice" style={{ marginTop: 6 }}>
-                {USE_CASES.map(({ id, label, text, icon: Icon }) => (
-                  <button key={id} type="button" aria-pressed={useCase === id} onClick={() => setUseCase(id)}>
-                    <Icon size={20} color="var(--fx-orange-2)" /><b>{label}</b><span>{text}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="full">
-              <label>Alert preferences</label>
-              <div className="fx-choice" style={{ marginTop: 6 }}>
-                <label className="fx-check"><input type="checkbox" checked={alerts.fire} onChange={(e) => setAlerts({ ...alerts, fire: e.target.checked })} /><Flame size={16} /> Fire detection</label>
-                <label className="fx-check"><input type="checkbox" checked={alerts.high} onChange={(e) => setAlerts({ ...alerts, high: e.target.checked })} /><TrendingUp size={16} /> High activity</label>
-                <label className="fx-check"><input type="checkbox" checked={alerts.system} onChange={(e) => setAlerts({ ...alerts, system: e.target.checked })} /> System status</label>
-              </div>
-            </div>
+        <section className="card c7">
+          <div className="card-h"><h3>Where is it installed?</h3></div>
+          <div className="g12" style={{ gap: 12 }}>
+            <label className="field c4">Latitude<input className="input mono" inputMode="decimal" value={lat} onChange={(e) => setLat(e.target.value)} placeholder="2.6856" /></label>
+            <label className="field c4">Longitude<input className="input mono" inputMode="decimal" value={lon} onChange={(e) => setLon(e.target.value)} placeholder="-75.3398" /></label>
+            <div className="c4" style={{ alignSelf: "end" }}><button type="button" className="btn block" onClick={useHere}><Crosshair /> Use my location</button></div>
+            <label className="field c12">Place name (optional)<input className="input" value={areaName} onChange={(e) => setAreaName(e.target.value)} placeholder="e.g. Finca La Esperanza, Campoalegre" /></label>
+            <label className="field c12">Kit nickname<input className="input" value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder='e.g. "North pasture"' /></label>
           </div>
-          <div style={{ display: "flex", gap: 12, marginTop: 18 }}>
-            <button type="button" className="fx-btn ghost" style={{ flex: 1 }} onClick={() => go("kit")}>Cancel</button>
-            <button type="submit" className="fx-btn" style={{ flex: 2 }} disabled={!formOk}>Register kit <ArrowRight size={18} /></button>
+
+          <p className="label" style={{ marginTop: 18 }}>Use</p>
+          <div className="choice">
+            {USE_CASES.map(({ id, label, text, icon: Icon }) => (
+              <button key={id} type="button" aria-pressed={useCase === id} onClick={() => setUseCase(id)}>
+                <Icon /><b>{label}</b><span>{text}</span>
+              </button>
+            ))}
           </div>
-          {!verified && <p className="fx-muted" style={{ marginTop: 8 }}>Scan or enter the kit code first.</p>}
-          {saveError && <p style={{ color: "var(--red)", marginTop: 8 }}>{saveError}</p>}
+
+          <p className="label" style={{ marginTop: 18 }}>Alerts</p>
+          <div className="stack" style={{ gap: 8, marginTop: 6 }}>
+            <label className="check"><input type="checkbox" checked={alerts.fire} onChange={(e) => setAlerts({ ...alerts, fire: e.target.checked })} /> Fire detected near the kit</label>
+            <label className="check"><input type="checkbox" checked={alerts.high} onChange={(e) => setAlerts({ ...alerts, high: e.target.checked })} /> High-risk forecast for the area</label>
+            <label className="check"><input type="checkbox" checked={alerts.system} onChange={(e) => setAlerts({ ...alerts, system: e.target.checked })} /> Kit status (offline, low battery)</label>
+          </div>
+
+          {error && <p role="alert" style={{ color: "var(--danger)", fontSize: 13, marginTop: 12 }}>{error}</p>}
+          <div className="row" style={{ marginTop: 20, justifyContent: "flex-end" }}>
+            <button type="button" className="btn ghost" onClick={() => go("kit")}>Cancel</button>
+            <button type="submit" className="btn primary lg" disabled={!ready || busy}>{busy ? <span className="spinner" /> : <>Pair kit <ArrowRight /></>}</button>
+          </div>
         </section>
       </form>
     </Shell>

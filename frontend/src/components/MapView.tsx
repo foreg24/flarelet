@@ -38,6 +38,8 @@ interface Props {
   /** Fixed camera instead of fitting the AOI (landing globe). */
   camera?: { center: [number, number]; zoom: number };
   globe?: boolean;
+  /** Slowly turn the globe (paused while dragged, off with reduced motion). */
+  spin?: boolean;
   interactive?: boolean;
   /** Only draw hotspots that fall inside the AOI polygon. */
   clipToAoi?: boolean;
@@ -73,7 +75,7 @@ export function MapView(p: Props) {
   const [tool, setTool] = useState<Tool>(null);
   const [draft, setDraft] = useState<Ring>([]);
   const [aoiVisible, setAoiVisible] = useState(true);
-  const safe = app.prefs.colorSafe;
+  const safe = app.prefs.colorSafe || app.prefs.colorVision !== "none";
   const latest = useRef({ p, aoi, setAoi, safe });
   latest.current = { p, aoi, setAoi, safe };
 
@@ -95,6 +97,7 @@ export function MapView(p: Props) {
       renderWorldCopies: false,
     });
     m.touchZoomRotate.disableRotation();
+    if (p.globe) { m.scrollZoom.disable(); m.doubleClickZoom.disable(); m.touchZoomRotate.disable(); }
     if ((p.tools ?? "nav") !== "none") m.addControl(new ScaleControl({ maxWidth: 90 }), "bottom-left");
     m.on("style.load", () => {
       if (latest.current.p.globe) {
@@ -139,15 +142,16 @@ export function MapView(p: Props) {
     layer({ id: "aoi-line", type: "line", source: "aoi", paint: { "line-color": "#FF6A1A", "line-width": 1.6, "line-dasharray": [3, 2] } });
     layer({ id: "draft-line", type: "line", source: "draft", paint: { "line-color": "#FFFFFF", "line-width": 1.5, "line-dasharray": [1, 1.5] } });
     layer({ id: "fires-glow", type: "circle", source: "fires", paint: {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 2, 4, 6, 7, 10, 12, 13, 16],
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 0, 5, 3, 6, 6, 7, 10, 12, 13, 16],
       "circle-color": ["step", ["get", "frp"], ...fireColors(latest.current.safe).flatMap((c, i) => (i ? [i === 1 ? 10 : 50, c] : [c]))] as never,
       "circle-opacity": 0.45, "circle-blur": 1 } });
     layer({ id: "fires", type: "circle", source: "fires", paint: {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 2, 1.2, 6, 2.2, 10, 3.6, 13, 5],
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 0, 1.6, 3, 1.9, 6, 2.2, 10, 3.6, 13, 5],
       "circle-color": ["step", ["get", "frp"], ...fireColors(latest.current.safe).flatMap((c, i) => (i ? [i === 1 ? 10 : 50, c] : [c]))] as never,
       "circle-opacity": 0.95, "circle-stroke-width": 0 } });
     layer({ id: "handles", type: "circle", source: "handles", paint: {
       "circle-radius": 6, "circle-color": "#FFFFFF", "circle-stroke-color": "#FF6A1A", "circle-stroke-width": 2 } });
+    if (latest.current.p.globe) for (const id of ["risk", "circle-fill", "circle-line", "aoi-fill", "aoi-line", "draft-line", "handles"]) m.setLayoutProperty(id, "visibility", "none");
   }, [ready]);
 
   const src = (id: string) => map.current?.getSource(id) as GeoJSONSource | undefined;
@@ -185,6 +189,24 @@ export function MapView(p: Props) {
   useEffect(() => {
     if (p.camera) map.current?.jumpTo({ center: p.camera.center, zoom: p.camera.zoom });
   }, [p.camera?.center[0], p.camera?.center[1], p.camera?.zoom]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ----- slow spin for the home globe -----
+  const spinning = !!p.spin && !app.prefs.reduceMotion;
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !spinning) return;
+    let raf = 0, held = false, resumeAt = 0, last = performance.now();
+    const down = () => { held = true; };
+    const up = () => { held = false; resumeAt = performance.now() + 2500; };
+    m.on("mousedown", down); m.on("touchstart", down); m.on("mouseup", up); m.on("touchend", up); m.on("dragend", up);
+    const tick = (t: number) => {
+      const dt = Math.min(64, t - last); last = t;
+      if (!held && t > resumeAt && !document.hidden) { const c = m.getCenter(); m.setCenter([((c.lng + dt * 0.004 + 540) % 360) - 180, c.lat]); }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); m.off("mousedown", down); m.off("touchstart", down); m.off("mouseup", up); m.off("touchend", up); m.off("dragend", up); };
+  }, [spinning, ready]);
 
   // ----- popups -----
   useEffect(() => {
@@ -374,7 +396,7 @@ export function MapView(p: Props) {
 }
 
 export function FireLegend({ risk }: { risk?: boolean }) {
-  const [lo, mid, hi] = fireColors(useApp().prefs.colorSafe);
+  const [lo, mid, hi] = fireColors(useApp().prefs.colorSafe || useApp().prefs.colorVision !== "none");
   return (
     <div className="mcard legend">
       <span className="label" style={{ marginBottom: 2 }}>Fire intensity (FRP)</span>

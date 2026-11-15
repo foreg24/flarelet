@@ -1,3 +1,4 @@
+import { LangSelect } from "../components/LangSelect";
 import { useState, type ReactNode } from "react";
 import {
   Accessibility, Bell, CalendarDays, ChartColumn, ChevronsLeft, ChevronsRight, ChevronsUpDown, Settings, FileText, Flame, Home, LayoutDashboard, LogIn, LogOut,
@@ -44,7 +45,7 @@ const ROLE_LABEL: Record<Role, string> = { guest: "Guest", kit: "Personal", emer
 
 export function Brand({ compact }: { compact?: boolean }) {
   return (
-    <a className="ds-brand" href={href("landing")} aria-label="Flarelet home">
+    <a className="ds-brand" href={href("home")} aria-label="Flarelet home">
       <img src="/brand/isotipo_naranja.svg" alt="" width={26} height={26} />
       {!compact && <b>Flarelet</b>}
     </a>
@@ -132,8 +133,9 @@ export function Shell({ route, title, actions, children }: { route: Route; title
           <nav className="ds-nav">
             <a href={href("about")} className={route === "about" ? "active" : ""} title={collapsed ? "About" : undefined}><Info /><span>About</span></a>
           </nav>
-          <div className="faint hide-c" style={{ fontSize: 11, padding: "0 10px", display: collapsed ? "none" : "flex", gap: 10 }}>
+          <div className="faint hide-c" style={{ fontSize: 11, padding: "0 4px 0 10px", display: collapsed ? "none" : "flex", gap: 10, alignItems: "center" }}>
             <a href={href("privacy")}>Privacy</a><a href={href("terms")}>Terms</a>
+            <span className="spacer" /><LangSelect compact />
           </div>
           <button className="ds-user" onClick={() => setUserMenu((o) => !o)} aria-haspopup="menu" aria-expanded={userMenu}
             style={{ border: 0, background: userMenu ? "var(--surface-2)" : "none", cursor: "pointer", width: "100%", textAlign: "left" }}>
@@ -158,7 +160,7 @@ export function Shell({ route, title, actions, children }: { route: Route; title
                 {session?.admin && <a className="menu-item" role="menuitem" href={href("admin")} onClick={() => setUserMenu(false)}><ShieldCheck /> Admin</a>}
                 <div style={{ height: 1, background: "var(--line)", margin: "4px 0" }} />
                 {signedIn ? (
-                  <button className="menu-item" role="menuitem" onClick={() => { setUserMenu(false); setSession(null); go("landing"); }}><LogOut /> Sign out</button>
+                  <button className="menu-item" role="menuitem" onClick={() => { setUserMenu(false); setSession(null); go("home"); }}><LogOut /> Sign out</button>
                 ) : (
                   <>
                     <button className="menu-item" role="menuitem" onClick={() => { setUserMenu(false); go("signin", route); }}><LogIn /> Sign in</button>

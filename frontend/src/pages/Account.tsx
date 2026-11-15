@@ -43,7 +43,7 @@ export default function Account() {
   if (!session?.uid) {
     return (
       <Shell route="account" title="Account">
-        <div className="card empty"><b>You're not signed in</b><a className="btn primary" href={href("landing")}>Sign in</a></div>
+        <div className="card empty"><b>You're not signed in</b><a className="btn primary" href={href("signin")}>Sign in</a></div>
       </Shell>
     );
   }
@@ -65,7 +65,7 @@ export default function Account() {
           <div className="stack" style={{ gap: 8 }}>
             {!session.verified && <button className="btn" onClick={() => resendVerification().then(() => setMsg("Verification email sent."))}><Mail /> Resend verification email</button>}
             <button className="btn" onClick={() => session.email && resetPassword(session.email).then(() => setMsg(`Password reset link sent to ${session.email}.`))}>Send password reset link</button>
-            <button className="btn danger" onClick={() => { setSession(null); go("landing"); }}><LogOut /> Sign out</button>
+            <button className="btn danger" onClick={() => { setSession(null); go("home"); }}><LogOut /> Sign out</button>
           </div>
           {msg && <p className="muted" style={{ marginTop: 10, fontSize: 13 }}>{msg}</p>}
         </section>

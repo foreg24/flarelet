@@ -26,7 +26,7 @@ export default function Admin() {
         <div className="mn-card" style={{ maxWidth: 420 }}>
           <h2>Admins only</h2>
           <p>Sign in with your admin account first.</p>
-          <a className="mn-btn primary" href={href("landing")}>Go to sign in</a>
+          <a className="mn-btn primary" href={href("signin")}>Go to sign in</a>
         </div>
       ) : !session.admin ? (
         <div className="mn-card" style={{ maxWidth: 520 }}>

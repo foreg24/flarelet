@@ -114,7 +114,7 @@ export default function Overview() {
           <div className="ds-banner c12">
             <span>You're exploring as a guest. Sign in to save your area, register a kit and get alerts.</span>
             <span className="spacer" />
-            <a className="btn sm primary" href={href("landing")}><LogIn /> Sign in</a>
+            <a className="btn sm primary" href={href("signin")}><LogIn /> Sign in</a>
           </div>
         )}
       </div>

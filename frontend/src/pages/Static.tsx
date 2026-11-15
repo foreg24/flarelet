@@ -1,3 +1,4 @@
+import { LangSelect } from "../components/LangSelect";
 import type { ReactNode } from "react";
 import { href, useApp } from "../state";
 
@@ -6,11 +7,12 @@ function Page({ title, updated, children }: { title: string; updated?: string; c
   return (
     <div className="ld">
       <header className="ld-nav">
-        <a href={href("landing")} aria-label="Flarelet home">
+        <a href={href("home")} aria-label="Flarelet home">
           <img src={theme === "dark" ? "/brand/logo_compuesto_oscuro.svg" : "/brand/logo_compuesto_claro.svg"} alt="Flarelet" height={30} />
         </a>
         <span className="spacer" />
-        <a className="btn ghost" href={href("landing")}>Home</a>
+        <LangSelect compact />
+        <a className="btn ghost" href={href("home")}>Home</a>
       </header>
       <main className="ld-section" style={{ maxWidth: 760 }}>
         <h1 style={{ fontSize: 34, letterSpacing: "-0.03em" }}>{title}</h1>
@@ -58,7 +60,7 @@ export function NotFound() {
   return (
     <Page title="Page not found">
       <p>The page you're looking for doesn't exist or has moved.</p>
-      <p style={{ marginTop: 16 }}><a className="btn primary" href={href("overview")}>Go to the dashboard</a> <a className="btn ghost" href={href("landing")}>Home</a></p>
+      <p style={{ marginTop: 16 }}><a className="btn primary" href={href("overview")}>Go to the dashboard</a> <a className="btn ghost" href={href("home")}>Home</a></p>
     </Page>
   );
 }
