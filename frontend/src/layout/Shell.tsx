@@ -2,7 +2,7 @@ import { LangSelect } from "../components/LangSelect";
 import { useState, type ReactNode } from "react";
 import {
   Accessibility, Bell, CalendarDays, ChartColumn, ChevronsLeft, ChevronsRight, ChevronsUpDown, Settings, FileText, Flame, Home, LayoutDashboard, LogIn, LogOut,
-  Map as MapIcon, Moon, ShieldCheck, Siren, Sun, TrendingUp, TriangleAlert, User, Layers, X, Info,
+  Gamepad2, Map as MapIcon, Moon, ShieldCheck, Siren, Sun, TrendingUp, TriangleAlert, User, Layers, X, Info,
 } from "lucide-react";
 import { resendVerification } from "../account";
 import { MobileNav } from "./MobileNav";
@@ -112,6 +112,9 @@ export function Shell({ route, title, actions, children }: { route: Route; title
           </nav>
         </div>
       ))}
+      <nav className="ds-nav" style={{ marginTop: 8 }} aria-label="Game">
+        <a href="/juego/" title={collapsed ? "Play" : undefined}><Gamepad2 /><span>Play</span><span className="count">Rancho Guardián</span></a>
+      </nav>
       {session?.admin && (
         <nav className="ds-nav" style={{ marginTop: 8 }}>
           <a href={href("admin")} className={route === "admin" ? "active" : ""} title={collapsed ? "Admin" : undefined}><ShieldCheck /><span>Admin</span></a>

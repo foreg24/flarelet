@@ -3,6 +3,7 @@ import {
   ArrowRight, BellRing, Box, CalendarDays, ChevronRight, Compass, Flame, Globe2, Layers, Moon, Radar, Satellite, Siren, Sun, TrendingUp,
 } from "lucide-react";
 import { FireFlow } from "../components/FireFlow";
+import { GameCard } from "../components/GameCard";
 import { InstallApp } from "../components/InstallApp";
 import { KitModal } from "../components/KitModal";
 import { LangSelect } from "../components/LangSelect";
@@ -87,6 +88,10 @@ export default function Home() {
             <span><b>Emergency services</b><small>Verified organisations get the operations workspace.</small></span><ChevronRight />
           </a>
         </div>
+      </section>
+
+      <section className="ld-section" id="game">
+        <GameCard />
       </section>
 
       <section className="ld-section" id="product">

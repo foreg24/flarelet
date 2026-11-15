@@ -14,7 +14,7 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   const url = new URL(req.url);
-  if (req.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/__/")) return;
+  if (req.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/__/") || url.pathname.startsWith("/juego")) return;   // the game has its own worker
   // Pages: network first, cached shell when offline.
   if (req.mode === "navigate") {
     e.respondWith(fetch(req).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put("/", copy)); return res; })

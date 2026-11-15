@@ -377,6 +377,14 @@ const exact: Record<string, string> = {
   "Fires detected worldwide in the last 24 hours · drag to turn": "Incendios detectados en el mundo en las últimas 24 horas · arrastra para girar",
   "Share Flarelet": "Compartir Flarelet",
   "Fire detection": "Detección de fuego", "not reported": "sin dato", "chance of above-normal burning next month": "de probabilidad de quema por encima de lo normal el próximo mes",
+  "Play": "Juega", "Play Rancho Guardián": "Jugar Rancho Guardián", "Learn by playing": "Aprende jugando", "Install": "Instalar", "Game": "Juego",
+  "Protect your ranch from fire with Flarelet sensors. Plough, sow and sell while you clear hazards, build firebreaks and put out fires before they spread.":
+    "Protege tu rancho del fuego con los sensores Flarelet. Ara, siembra y vende mientras eliminas peligros, haces cortafuegos y apagas incendios antes de que se propaguen.",
+  "Scan to play on your phone": "Escanea para jugar en tu celular", "Install Rancho Guardián": "Instalar Rancho Guardián",
+  "The game installs as its own app and then works without internet. Open it first, then:": "El juego se instala como una app propia y luego funciona sin internet. Primero ábrelo y luego:",
+  "iPhone (Safari): tap": "iPhone (Safari): toca", "Install app": "Instalar app",
+  "Computer (Chrome or Edge): the install icon at the end of the address bar.": "Computador (Chrome o Edge): el ícono de instalar al final de la barra de direcciones.",
+  "Open the game": "Abrir el juego", "Rancho Guardián title screen": "Pantalla de inicio de Rancho Guardián",
   "More": "Más", "Main": "Principal", "Not signed in": "Sin sesión iniciada",
   "Unknown": "Desconocido", "Nov – Jan": "nov – ene",
 };

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { GlassNav, GlassSheet, haptic } from "@zakisheriff/liquid-glass";
 import "@zakisheriff/liquid-glass/styles.css";
 import {
-  Accessibility, Bell, CalendarDays, ChartColumn, Ellipsis, FileText, Flame, Home, Info, Layers, LayoutDashboard, LogIn, LogOut,
+  Accessibility, Bell, Gamepad2, CalendarDays, ChartColumn, Ellipsis, FileText, Flame, Home, Info, Layers, LayoutDashboard, LogIn, LogOut,
   Map as MapIcon, Moon, Settings, Share2, X, ShieldCheck, Siren, Sun, TrendingUp, TriangleAlert, User,
 } from "lucide-react";
 import { LangSelect } from "../components/LangSelect";
@@ -65,6 +65,7 @@ export function MobileNav({ route }: { route: Route }) {
             <a href={href("settings")} onClick={() => close()}><Accessibility /> Accessibility</a>
             {session?.uid && role !== "emergency" && <a href={href("ops-access")} onClick={() => close()}><Siren /> Emergency organisation</a>}
             {session?.admin && <a href={href("admin")} onClick={() => close()}><ShieldCheck /> Admin</a>}
+            <a href="/juego/"><Gamepad2 /> Play Rancho Guardián</a>
             <a href={href("about")} onClick={() => close()}><Info /> About</a>
             {typeof navigator !== "undefined" && "share" in navigator && (
               <a href="/" onClick={(e) => { e.preventDefault(); navigator.share({ title: "Flarelet", text: "Wildfire intelligence from 25 years of NASA satellite data", url: "https://flarelet.vercel.app/" }).catch(() => {}); }}><Share2 /> Share Flarelet</a>
