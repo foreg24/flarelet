@@ -246,7 +246,7 @@ const exact: Record<string, string> = {
   "Go to sign in": "Ir a iniciar sesión", "Then reload this page.": "Luego recarga esta página.", "Registration number": "Número de registro", "Contact": "Contacto", "Status": "Estado",
 
   // about / static
-  "About Flarelet": "Acerca de Flarelet", "Go to the dashboard": "Ir al panel", "The page you're looking for doesn't exist or has moved.": "La página que buscas no existe o se movió.",
+  "About Flarelet": "Acerca de Flarelet", "Go to the dashboard": "Ir al panel", "Go to dashboard": "Ir al panel", "The page you're looking for doesn't exist or has moved.": "La página que buscas no existe o se movió.",
   "This device": "Este dispositivo", "Third parties": "Terceros",
   "Flarelet is a prototype built for the NASA Space Apps Challenge 2026 by team Aphelion Flux Overdrive. This notice explains what we keep.":
     "Flarelet es un prototipo creado para el NASA Space Apps Challenge 2026 por el equipo Aphelion Flux Overdrive. Este aviso explica qué datos guardamos.",
