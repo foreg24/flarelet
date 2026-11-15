@@ -373,3 +373,10 @@
   .seg { width: 100%; overflow-x: auto; }
 }
 @media (max-width: 900px) { .hide-mobile { display: none !important; } }
+
+/* small screens: keep toolbars and map cards inside the viewport */
+.ds-top-actions > *, .ds-top-actions .row { min-width: 0; max-width: 100%; }
+.seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.map-ov.tl { max-width: calc(100% - 72px); }
+@media (max-width: 900px) { .ds-top-actions { width: 100%; } }
+@media (max-width: 600px) { .mcard.legend { font-size: 11px; padding: 6px 8px; } .mcard.legend .label { display: none; } }
