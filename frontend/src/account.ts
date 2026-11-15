@@ -12,12 +12,12 @@ import type { Kit, Prefs } from "./state";
 
 export type AccountRole = "kit" | "emergency";
 
-export interface Profile { uid: string; name: string; email: string; role: AccountRole; admin: boolean; verified: boolean; prefs?: Partial<Prefs> }
+export interface Profile { uid: string; name: string; email: string; role: AccountRole; admin: boolean; verified: boolean; prefs?: Partial<Prefs>; tutorialPending?: boolean }
 
 export async function signUp(email: string, password: string, name: string, role: AccountRole): Promise<User> {
   const { user } = await createUserWithEmailAndPassword(auth, email.trim(), password);
   await updateProfile(user, { displayName: name });
-  await setDoc(doc(db, "users", user.uid), { name, email: user.email, role, created: serverTimestamp() });
+  await setDoc(doc(db, "users", user.uid), { name, email: user.email, role, created: serverTimestamp(), tutorialPending: true }, { merge: true });
   await sendEmailVerification(user).catch(() => { /* the account works; the email can be re-sent */ });
   return user;
 }
@@ -29,7 +29,7 @@ export async function signIn(email: string, password: string): Promise<User> {
 async function ensureProfile(user: User) {
   const ref = doc(db, "users", user.uid);
   if (!(await getDoc(ref)).exists()) {
-    await setDoc(ref, { name: user.displayName ?? user.email?.split("@")[0] ?? "User", email: user.email, role: "kit", created: serverTimestamp() });
+    await setDoc(ref, { name: user.displayName ?? user.email?.split("@")[0] ?? "User", email: user.email, role: "kit", created: serverTimestamp(), tutorialPending: true });
   }
 }
 
@@ -66,8 +66,12 @@ export async function loadProfile(user: User): Promise<Profile> {
   return {
     uid: user.uid, name: d.name ?? user.displayName ?? user.email?.split("@")[0] ?? "User",
     email: user.email ?? "", role: d.role === "emergency" ? "emergency" : "kit", admin, verified: user.emailVerified,
-    prefs: d.prefs,
+    prefs: d.prefs, tutorialPending: d.tutorialPending === true,
   };
+}
+
+export async function finishTutorial(uid: string): Promise<void> {
+  await setDoc(doc(db, "users", uid), { tutorialPending: false }, { merge: true });
 }
 
 export async function savePrefs(uid: string, prefs: Prefs): Promise<void> {

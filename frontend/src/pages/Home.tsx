@@ -9,7 +9,7 @@ import { KitModal } from "../components/KitModal";
 import { LangSelect } from "../components/LangSelect";
 import { MapView } from "../components/MapView";
 import { api } from "../api";
-import { go, href, useApp, useAsync, type Role } from "../state";
+import { go, href, useApp, useAsync } from "../state";
 
 
 /** Public home at "/". Signed-in accounts go straight to their workspace. */
@@ -22,7 +22,7 @@ export default function Home() {
   const signedIn = authReady && !!session?.uid;
   const panel = session?.role === "emergency" ? "ops" : "overview";
 
-  const guest = () => { if (!session) setSession({ role: "guest" as Role, name: "Guest" }); go("overview"); };
+  const guest = () => { if (authReady && !session?.uid) setSession({ role: "guest", name: "Guest" }); go("overview"); };
   const years = status?.datasets.real.first ? Number(coverage.last.slice(0, 4)) - Number(status.datasets.real.first.slice(0, 4)) : 25;
   const rows = status?.datasets.real.rows;
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });

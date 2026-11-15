@@ -1,4 +1,5 @@
 import { LangSelect } from "../components/LangSelect";
+import { TourButton, TourPanel } from "../components/GuidedTour";
 import { useState, type ReactNode } from "react";
 import {
   Accessibility, Bell, CalendarDays, ChartColumn, ChevronsLeft, ChevronsRight, ChevronsUpDown, Settings, FileText, Flame, Home, LayoutDashboard, LogIn, LogOut,
@@ -182,6 +183,7 @@ export function Shell({ route, title, actions, children }: { route: Route; title
         <div className="ds-mobile-bar">
           <Brand />
           <span className="spacer" />
+          <TourButton mobile />
           <button className="btn icon ghost" style={{ position: "relative" }} onClick={() => setDrawer(true)} aria-label={`Notifications (${unread} unread)`}>
             <Bell />{unread > 0 && <span className="badge">{unread}</span>}
           </button>
@@ -190,12 +192,14 @@ export function Shell({ route, title, actions, children }: { route: Route; title
           <h1>{title}</h1>
           <div className="ds-top-actions">
             {actions}
+            <TourButton />
             <button className="btn icon hide-mobile" style={{ position: "relative" }} onClick={() => setDrawer(true)} aria-label={`Notifications (${unread} unread)`}>
               <Bell />{unread > 0 && <span className="badge">{unread}</span>}
             </button>
           </div>
         </header>
         <main className="ds-content">
+          <TourPanel route={route} />
           {statusError && <div className="ds-banner danger">Cannot reach the data service ({statusError}). The free server may be waking up; try again in a minute.</div>}
           {session?.uid && session.verified === false && (
             <div className="ds-banner warn">

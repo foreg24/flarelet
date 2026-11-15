@@ -736,3 +736,12 @@
 .game-qr img { border-radius: 6px; }
 .game-qr span { font-size: 11.5px; color: #3a3a40; text-align: center; max-width: 132px; }
 @media (max-width: 900px) { .game-card { grid-template-columns: minmax(0, 1fr); gap: 18px; } .game-card .row .btn { flex: 1 1 auto; } }
+.guided-tour {
+  display: grid;
+  gap: 8px;
+  border-inline-start: 4px solid var(--ember);
+  background: var(--surface-solid);
+}
+.guided-tour h2, .guided-tour p { margin: 0; }
+.guided-tour h2 { font-size: 1.15em; }
+.guided-tour-actions { margin-top: 4px; }

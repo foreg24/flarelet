@@ -7,7 +7,7 @@ import { deleteKit, loadProfile, myKits, savePrefs, saveKit, signOut } from "./a
 import { auth } from "./firebase";
 import { tr } from "./i18n";
 import { aoiFromBBox, aoiFromRing, boxAround, type Aoi } from "./geo";
-import type { BBox, CalendarResponse, ForecastResponse, Hotspots, Status } from "./types";
+import type { BBox, CalendarResponse, Confidence, ForecastResponse, Hotspots, Reference, Status } from "./types";
 
 // ---------- routing (real paths; Vercel serves index.html for every app path) ----------
 
@@ -156,7 +156,7 @@ export function presetRange(preset: Exclude<RangePreset, "custom">, end: string)
 export type Role = "guest" | "kit" | "emergency";
 
 /** Guests live only in this browser; kit owners and emergency services are Firebase accounts (uid set). */
-export interface Session { role: Role; name: string; email?: string; uid?: string; admin?: boolean; verified?: boolean }
+export interface Session { role: Role; name: string; email?: string; uid?: string; admin?: boolean; verified?: boolean; tutorialPending?: boolean }
 
 export interface Kit {
   id: string;
@@ -223,6 +223,7 @@ export const fireColors = (safe: boolean): [string, string, string] =>
 interface AppState {
   session: Session | null;
   setSession: (s: Session | null) => void;
+  guestEntry: number;
   kit: Kit | null;
   setKit: (k: Kit | null) => Promise<void>;
   authReady: boolean;
@@ -264,12 +265,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return s?.role === "guest" || s?.uid ? s : null;
   });
   const [kit, setKitState] = useState<Kit | null>(null);
+  const [guestEntry, setGuestEntry] = useState(0);
   const [authReady, setAuthReady] = useState(false);
   const syncUser = useCallback(async (user: typeof auth.currentUser) => {
     if (user) {
       try {
         const p = await loadProfile(user);
-        const next: Session = { role: p.role, name: p.name, email: p.email, uid: p.uid, admin: p.admin, verified: p.verified };
+        const next: Session = { role: p.role, name: p.name, email: p.email, uid: p.uid, admin: p.admin, verified: p.verified, tutorialPending: p.tutorialPending };
         setSessionState(next);
         save("flarelet-session", next);
         if (p.prefs) setPrefsState((cur) => { const next = { ...cur, ...p.prefs }; save("flarelet-prefs", next); return next; });
@@ -375,9 +377,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     session,
     setSession: (s) => {
       if (!s && auth.currentUser) signOut();
+      if (s?.role === "guest") setGuestEntry((entry) => entry + 1);
       setSessionState(s);
       save("flarelet-session", s);
     },
+    guestEntry,
     kit,
     setKit: async (k) => {
       if (k && session?.uid) await saveKit(session.uid, k);
@@ -395,7 +399,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     theme, setTheme: (t) => setPrefs({ themeMode: t }),
     prefs, setPrefs,
     collapsed, setCollapsed: (c) => { setCollapsedState(c); save("flarelet-side-collapsed", c); },
-  }), [session, kit, authReady, syncUser, status, statusError, coverage, aoi, setAoi, locate, geo, myLocation,
+  }), [session, guestEntry, kit, authReady, syncUser, status, statusError, coverage, aoi, setAoi, locate, geo, myLocation,
     range, setRange, setPreset, theme, prefs, setPrefs, collapsed]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
@@ -433,10 +437,10 @@ export function useLastDay(): string {
   return useApp().coverage.last;
 }
 
-export function useCalendar(bbox: BBox | null): Async<CalendarResponse> {
+export function useCalendar(bbox: BBox | null, reference: Reference = "VIIRS", minConf: Confidence = "n"): Async<CalendarResponse> {
   const { status } = useApp();
-  const key = status && bbox ? `cal:${bbox.join(",")}` : null;
-  return useAsync(key, (signal) => api.calendar({ dataset: "real", bbox: bbox!, reference: "VIIRS", minConf: "n" }, signal));
+  const key = status && bbox ? `cal:${bbox.join(",")}:${reference}:${minConf}` : null;
+  return useAsync(key, (signal) => api.calendar({ dataset: "real", bbox: bbox!, reference, minConf }, signal));
 }
 
 export function useForecast(bbox: BBox | null): Async<ForecastResponse> {

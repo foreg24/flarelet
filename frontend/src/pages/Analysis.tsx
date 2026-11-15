@@ -5,12 +5,13 @@ import {
 import { annualOption, climatologyOption, dailyPoints, seasonsOption, smooth, yearMonthOption } from "../charts/options";
 import { EChart, type Option } from "../components/EChart";
 import { MONTHS, fmt, monthDay } from "../format";
-import { AreaPicker } from "../components/Filters";
+import { AdvancedButton, AreaPicker } from "../components/Filters";
+import { isRect } from "../geo";
 import { Shell } from "../layout/Shell";
 import { api } from "../api";
-import { useApp, useCalendar } from "../state";
+import { hasHistory, useApp, useCalendar } from "../state";
 import { useTheme, type Theme } from "../theme";
-import type { CalendarResponse, MonthRow } from "../types";
+import type { CalendarResponse, Confidence, MonthRow, Reference } from "../types";
 import { Loading, nf } from "./common";
 
 type Tab = "harmonization" | "patterns" | "anomalies" | "data";
@@ -42,7 +43,7 @@ function beforeAfterOption(res: CalendarResponse, t: Theme): Option {
     series: [
       line("MODIS (raw)", res.monthly_raw.map((r) => r.modis), "#4da3ff", true, 1.2),
       line("VIIRS (raw)", res.monthly_raw.map((r) => r.viirs), "#c9ccd4", true, 1.2),
-      line("Harmonized (VIIRS-equivalent)", res.monthly_raw.map((r) => harm.get(`${r.year}-${r.month}`) ?? null), "#ff7a1a", false, 2.2),
+      line(`Harmonized (${res.query.reference}-equivalent)`, res.monthly_raw.map((r) => harm.get(`${r.year}-${r.month}`) ?? null), "#ff7a1a", false, 2.2),
     ],
   };
 }
@@ -71,10 +72,10 @@ function HarmonizationPanels({ res, t }: { res: CalendarResponse; t: Theme }) {
       </section>
       <section className="fx-panel">
         <h2>Harmonization results</h2>
-        <p className="sub">How well MODIS and VIIRS agree after harmonization ({c.years[0]}–{c.years[1]} overlap).</p>
+        <p className="sub">Fit on overlapping months ({c.years[0]}–{c.years[1]}). Errors compare VIIRS estimates with observed MODIS totals.</p>
         <div className="stack" style={{ gap: 10 }}>
           <div className="fx-metric"><span><Link2 size={16} /> Overlap consistency</span><b>{c.monthly_r != null ? c.monthly_r.toFixed(2) : "–"}</b><small>(correlation of monthly totals)</small></div>
-          <div className="fx-metric"><span><Scale size={16} /> Error removed</span><b>{improvement != null ? `${Math.round(improvement * 100)}%` : "–"}</b><small>(vs. adding sensors naively)</small></div>
+          <div className="fx-metric"><span><Scale size={16} /> Error reduction</span><b>{improvement != null ? `${Math.round(improvement * 100)}%` : "–"}</b><small>(vs. comparing raw sensor totals)</small></div>
         </div>
         <table className="fx-table" style={{ marginTop: 12 }}>
           <tbody>
@@ -140,15 +141,45 @@ export default function Analysis() {
   const region = { name: aoi.name, country: "", bbox: aoi.bbox };
   const [theme] = useTheme();
   const [tab, setTab] = useState<Tab>("harmonization");
-  const cal = useCalendar(region.bbox);
-  const res = cal.data;
+  const [advanced, setAdvanced] = useState(false);
+  const [reference, setReference] = useState<Reference>("VIIRS");
+  const [minConf, setMinConf] = useState<Confidence>("n");
+  const history = hasHistory(region.bbox);
+  const cal = useCalendar(history ? region.bbox : null, reference, minConf);
+  const query = cal.data?.query;
+  const res = history && query?.reference === reference && query.min_conf === minConf
+    && query.bbox.every((v, i) => v === region.bbox[i]) ? cal.data : null;
   const points = useMemo(() => (res ? dailyPoints(res) : []), [res]);
   const smoothed = useMemo(() => smooth(points), [points]);
   const lastYear = res ? res.years.complete[res.years.complete.length - 1] ?? new Date().getUTCFullYear() : 0;
-  const csv = (kind: "daily" | "monthly") => api.csvUrl({ dataset: "real", bbox: region.bbox, reference: "VIIRS", minConf: "n" }, kind);
+  const csv = (kind: "daily" | "monthly") => api.csvUrl({ dataset: "real", bbox: region.bbox, reference, minConf }, kind);
 
   return (
-    <Shell route="analysis" title="Analysis" actions={<><AreaPicker /><a className="btn" href={csv("monthly")}><Download /> Export CSV</a></>}>
+    <Shell route="analysis" title="Analysis" actions={<><AreaPicker />
+      {history && <AdvancedButton open={advanced} onClick={() => setAdvanced((value) => !value)} />}
+      {res && <a className="btn" href={csv("monthly")}><Download /> Export CSV</a>}
+    </>}>
+      {history && advanced && (
+        <section className="card stack">
+          <div className="row" style={{ gap: 16 }}>
+            <label className="row"><span>Reference sensor</span>
+              <select className="input" value={reference} onChange={(e) => setReference(e.target.value as Reference)}>
+                <option>VIIRS</option><option>MODIS</option>
+              </select>
+            </label>
+            <label className="row"><span>Minimum detection confidence</span>
+              <select className="input" value={minConf} onChange={(e) => setMinConf(e.target.value as Confidence)}>
+                <option value="l">All confidence levels</option>
+                <option value="n">Nominal and high</option>
+                <option value="h">High only</option>
+              </select>
+            </label>
+          </div>
+          <p className="muted">The reference sets the scale of the harmonized series. Confidence changes which detections are used. Both settings apply to this analysis and its CSV exports.</p>
+          {res?.notes.map((note) => <p key={note} className="faint">{note}</p>)}
+        </section>
+      )}
+      {!isRect(aoi) && <p className="ds-banner">Historical analysis uses the rectangle that encloses your polygon.</p>}
       <div className="fx-tabs" role="tablist">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}><Icon size={20} /> {label}</button>
@@ -159,7 +190,9 @@ export default function Analysis() {
         {res?.years.baseline.length ? ` · normal ${res.years.baseline[0]}–${res.years.baseline[res.years.baseline.length - 1]}` : ""}
       </p>
 
-      {!res ? <Loading what="Harmonizing 20+ years of MODIS and VIIRS for this region…" slow /> : (
+      {!history ? <div className="card empty">No historical record for this area</div>
+        : cal.error ? <div className="card empty" role="alert">Could not load the historical analysis.</div>
+        : !res ? <Loading what="Harmonizing MODIS and VIIRS for this region…" slow /> : (
         <>
           {tab === "harmonization" && (
             <>
@@ -221,7 +254,8 @@ export default function Analysis() {
                 </div>
               </section>
               <section className="fx-panel">
-                <h2>Detections used</h2>
+                <h2>Archive detections before filtering</h2>
+                <p className="sub">Sensor date ranges describe the full archive. Local satellite coverage varies by place and date.</p>
                 <table className="fx-table">
                   <tbody>
                     {Object.entries(res.raw_detections).map(([s, n]) => <tr key={s}><td>{s.replace("_", " ")}</td><td>{nf.format(n)}</td></tr>)}

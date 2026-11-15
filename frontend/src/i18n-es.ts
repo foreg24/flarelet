@@ -9,6 +9,25 @@ const m = (s: string) => MONTHS[s] ?? s;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const exact: Record<string, string> = {
+  "Reference sensor": "Sensor de referencia",
+  "Minimum detection confidence": "Confianza mínima de detección",
+  "All confidence levels": "Todos los niveles de confianza",
+  "Nominal and high": "Nominal y alta",
+  "High only": "Solo alta",
+  "The reference sets the scale of the harmonized series. Confidence changes which detections are used. Both settings apply to this analysis and its CSV exports.": "La referencia fija la escala de la serie armonizada. La confianza cambia qué detecciones se utilizan. Ambos ajustes se aplican a este análisis y a sus archivos CSV.",
+  "Historical analysis uses the rectangle that encloses your polygon.": "El análisis histórico usa el rectángulo que contiene tu polígono.",
+  "The calendar uses the rectangle that encloses your polygon.": "El calendario usa el rectángulo que contiene tu polígono.",
+  "Archive detections before filtering": "Detecciones del archivo antes de aplicar filtros",
+  "Sensor date ranges describe the full archive. Local satellite coverage varies by place and date.": "Las fechas de cada sensor corresponden al archivo completo. La cobertura satelital local varía según el lugar y la fecha.",
+  "Errors compare VIIRS estimates with observed MODIS totals.": "Los errores comparan las estimaciones de VIIRS con los totales observados de MODIS.",
+  "(vs. comparing raw sensor totals)": "(frente a comparar los totales originales de los sensores)",
+  "Could not load the historical analysis.": "No se pudo cargar el análisis histórico.",
+  "Could not load the burning activity calendar.": "No se pudo cargar el calendario de actividad de quema.",
+  "Harmonizing MODIS and VIIRS for this region…": "Armonizando MODIS y VIIRS para esta región…",
+  "Critical periods": "Periodos críticos",
+  "Dates when typical activity reaches at least half its seasonal peak.": "Fechas en las que la actividad típica alcanza al menos la mitad del pico estacional.",
+  "of typical annual activity": "de la actividad anual típica",
+  "No critical periods identified.": "El historial no permite identificar periodos críticos.",
   // navigation and shell
   "Overview": "Resumen", "Map": "Mapa", "Calendar": "Calendario", "Forecast": "Pronóstico", "Analysis": "Análisis", "My Kit": "Mi kit",
   "Alerts": "Alertas", "Settings": "Configuración", "About": "Acerca de", "Privacy": "Privacidad", "Terms": "Términos", "Home": "Inicio",

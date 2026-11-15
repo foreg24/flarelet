@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect } from "react";
 import { AppProvider, go, useApp, useRoute, type Route } from "./state";
 import { FeedbackProvider } from "./components/Feedback";
 import { FlameTrail } from "./components/FlameTrail";
+import { GuidedTourProvider } from "./components/GuidedTour";
 import Home from "./pages/Home";
 import Overview from "./pages/Overview";
 import MapPage from "./pages/MapPage";
@@ -98,5 +99,5 @@ function Pages() {
 }
 
 export default function App() {
-  return <AppProvider><Pages /><Trail /></AppProvider>;
+  return <AppProvider><GuidedTourProvider><Pages /></GuidedTourProvider><Trail /></AppProvider>;
 }

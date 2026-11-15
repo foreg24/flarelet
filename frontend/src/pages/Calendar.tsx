@@ -4,7 +4,8 @@ import { dailyCalendarOption, dailyPoints, yearMonthOption, type HeatMode } from
 import { EChart } from "../components/EChart";
 import { AreaPicker } from "../components/Filters";
 import { MapView } from "../components/MapView";
-import { MONTHS, doy365, longDate } from "../format";
+import { MONTHS, doy365, longDate, monthDay } from "../format";
+import { isRect } from "../geo";
 import { Shell } from "../layout/Shell";
 import { addDaysIso, go, hasHistory, useApp, useCalendar, useHotspots } from "../state";
 import { useTheme } from "../theme";
@@ -19,7 +20,7 @@ export default function Calendar() {
   const [theme] = useTheme();
   const history = hasHistory(aoi.bbox);
   const cal = useCalendar(history ? aoi.bbox : null);
-  const res = cal.data;
+  const res = cal.data?.query.bbox.every((v, i) => v === aoi.bbox[i]) ? cal.data : null;
   const points = useMemo(() => (res ? dailyPoints(res) : []), [res]);
   const years = useMemo(() => [...new Set(points.map((p) => Number(p.date.slice(0, 4))))], [points]);
   const [year, setYear] = useState<number | null>(null);
@@ -31,12 +32,14 @@ export default function Calendar() {
   useEffect(() => { setDay(null); setMonth(null); }, [aoi.id]);
 
   const y = year ?? Number(coverage.last.slice(0, 4));
+  const yearPoints = useMemo(() => points.filter((p) => p.date.startsWith(`${y}-`)), [points, y]);
   const vmax = useMemo(() => {
-    const v = points.filter((p) => p.date.startsWith(`${y}-`)).map((p) => p.value ?? 0).filter((x) => x > 0).sort((a, b) => a - b);
+    const v = yearPoints.map((p) => p.value ?? 0).filter((x) => x > 0).sort((a, b) => a - b);
     return v.length ? v[Math.floor(0.98 * (v.length - 1))] : 1;
-  }, [points, y]);
-  // The selected day defaults to the latest day with data; a clicked month replaces it.
-  const shownDay = month ? null : day ?? (points.length > 1 ? points[points.length - 2].date : null); // last full day
+  }, [yearPoints]);
+  // Start with the last available full day in the displayed year.
+  const defaultDay = [...yearPoints].reverse().find((p) => p.value != null && p.date !== coverage.last)?.date;
+  const shownDay = month ? null : day ?? defaultDay ?? null;
   const span: [string, string] | null = month ? [`${month.y}-${pad(month.m)}-01`, monthEnd(month.y, month.m)] : shownDay ? [shownDay, shownDay] : null;
   const hs = useHotspots(month ? aoi.bbox : null, span?.[0] ?? "", span?.[1] ?? "", 6000);
   const dayHs = useHotspots(shownDay ? aoi.bbox : null, shownDay ?? "", shownDay ?? "", 6000);
@@ -49,20 +52,24 @@ export default function Calendar() {
   const partial = y === Number(coverage.last.slice(0, 4));
 
   const openOnMap = () => { if (span) { setRange({ preset: "custom", start: span[0], end: span[1] }); go("map"); } };
+  const changeYear = (next: number) => { setYear(next); setDay(null); setMonth(null); };
 
   const yearNav = res && (
     <div className="row" style={{ gap: 4 }}>
-      <button className="btn icon" aria-label="Previous year" disabled={y <= years[0]} onClick={() => setYear(y - 1)}><ChevronLeft /></button>
+      <button className="btn icon" aria-label="Previous year" disabled={y <= years[0]} onClick={() => changeYear(y - 1)}><ChevronLeft /></button>
       <span className="mono" style={{ minWidth: 48, textAlign: "center", fontWeight: 500 }}>{y}</span>
-      <button className="btn icon" aria-label="Next year" disabled={y >= years[years.length - 1]} onClick={() => setYear(y + 1)}><ChevronRight /></button>
+      <button className="btn icon" aria-label="Next year" disabled={y >= years[years.length - 1]} onClick={() => changeYear(y + 1)}><ChevronRight /></button>
     </div>
   );
 
   return (
     <Shell route="calendar" title="Calendar" actions={<><AreaPicker />{yearNav}</>}>
+      {!isRect(aoi) && <p className="ds-banner">The calendar uses the rectangle that encloses your polygon.</p>}
       {!history ? (
         <div className="card empty"><b>No historical record for this area</b>
           The 25-year calendar covers Brazil, Colombia, Mexico, the USA and Australia. Choose an area there.</div>
+      ) : cal.error ? (
+        <div className="card empty" role="alert">Could not load the burning activity calendar.</div>
       ) : !res ? (
         <div className="card"><div className="loading"><span className="spinner" /> Building the harmonized calendar for {aoi.name}… (a new area can take 1–2 min)</div>
           <div className="skel" style={{ height: 180, marginTop: 14 }} /></div>
@@ -129,6 +136,20 @@ export default function Calendar() {
                   <div><i /><span>End</span><b>{season.end}</b></div>
                 </div>
               ) : <p className="muted">No clear season here.</p>}
+            </section>
+            <section className="card">
+              <h3>Critical periods</h3>
+              <p className="muted">Dates when typical activity reaches at least half its seasonal peak.</p>
+              {res.season?.critical_windows.length ? (
+                <ul>
+                  {res.season.critical_windows.map((window) => (
+                    <li key={window.start_offset}>
+                      <b>{monthDay(window.start)} – {monthDay(window.end)}</b>
+                      <div className="faint">{Math.round(window.share * 100)}% <span>of typical annual activity</span></div>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="faint">No critical periods identified.</p>}
             </section>
             <MapView hotspots={month ? hs.data : dayHs.data} tools="nav" />
           </div>
