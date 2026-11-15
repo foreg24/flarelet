@@ -44,7 +44,8 @@ function Pages() {
   useEffect(() => {
     // The classic dashboard keeps its own theme switch; the rest follows the app theme.
     if (route !== "explorer") document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0B0B0C" : "#F7F7F5");
+    // The status bar follows the app's theme (both the dark and light meta tags, so it wins over the system setting).
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", theme === "dark" ? "#0B0B0C" : "#F6F5F2"));
   }, [route, theme]);
   useEffect(() => { setLanguage(prefs.lang); }, [prefs.lang]);
   useEffect(() => {

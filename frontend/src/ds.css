@@ -711,3 +711,8 @@
   background: radial-gradient(closest-side, rgba(60, 130, 255, 0.28), rgba(255, 106, 26, 0.10) 70%, transparent 100%) !important; }
 .ds[data-theme="light"] .hm-globe-ring { background: radial-gradient(closest-side, rgba(60, 120, 220, 0.22), rgba(255, 138, 61, 0.12) 70%, transparent 100%) !important; }
 .hm-globe .map { box-shadow: none !important; }
+/* "More" sheet: stays below the notch / Dynamic Island, scrolls inside, always closable */
+.lg-sheet { max-height: calc(100dvh - env(safe-area-inset-top) - 20px) !important; }
+.lg-sheet__content { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.more-user { position: relative; padding-right: 44px; }
+.more-close { position: absolute; right: 0; top: 0; }

@@ -375,6 +375,7 @@ const exact: Record<string, string> = {
   "Risk dots are probabilities, not detected fires.": "Los puntos de riesgo son probabilidades, no incendios detectados.",
   "fires detected worldwide in the last 24 hours": "incendios detectados en el mundo en las últimas 24 horas",
   "Fires detected worldwide in the last 24 hours · drag to turn": "Incendios detectados en el mundo en las últimas 24 horas · arrastra para girar",
+  "Share Flarelet": "Compartir Flarelet",
   "More": "Más", "Main": "Principal", "Not signed in": "Sin sesión iniciada",
   "Unknown": "Desconocido", "Nov – Jan": "nov – ene",
 };

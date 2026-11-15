@@ -62,6 +62,11 @@ export function useNotifications() {
   }, [fc.data, near.data, org, role, aoi, kit, coverage.last, prefs.notify]);
 
   const unread = notes.filter((n) => !read.includes(n.id)).length;
+  // Unread count on the app icon (installed app on iPhone 16.4+, Android, desktop Chrome/Edge).
+  useEffect(() => {
+    const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    if (unread > 0) nav.setAppBadge?.(unread).catch(() => {}); else nav.clearAppBadge?.().catch(() => {});
+  }, [unread]);
   const markRead = (ids: string[]) => { const r = [...new Set([...read, ...ids])].slice(-200); setRead(r); save(READ_KEY, r); };
   return { notes, unread, isRead: (id: string) => read.includes(id), markRead };
 }

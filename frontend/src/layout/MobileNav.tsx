@@ -1,10 +1,10 @@
 // Phone navigation: an iOS-style floating Liquid Glass tab bar plus a "More" sheet with the rest of the app.
 import { useState } from "react";
-import { GlassNav, GlassSheet } from "@zakisheriff/liquid-glass";
+import { GlassNav, GlassSheet, haptic } from "@zakisheriff/liquid-glass";
 import "@zakisheriff/liquid-glass/styles.css";
 import {
   Accessibility, Bell, CalendarDays, ChartColumn, Ellipsis, FileText, Flame, Home, Info, Layers, LayoutDashboard, LogIn, LogOut,
-  Map as MapIcon, Moon, Settings, ShieldCheck, Siren, Sun, TrendingUp, TriangleAlert, User,
+  Map as MapIcon, Moon, Settings, Share2, X, ShieldCheck, Siren, Sun, TrendingUp, TriangleAlert, User,
 } from "lucide-react";
 import { LangSelect } from "../components/LangSelect";
 import { InstallApp } from "../components/InstallApp";
@@ -49,12 +49,13 @@ export function MobileNav({ route }: { route: Route }) {
       <div className="tabbar">
         <GlassNav aria-label="Main" activeIndex={more ? tabs.length : active} intensity={6}
           items={[...tabs.map((t) => ({ label: t.label, icon: <t.icon size={22} /> })), { label: "More", icon: <Ellipsis size={22} /> }]}
-          onChange={(n) => (n === tabs.length ? setMore(true) : go(tabs[n].route))} />
+          onChange={(n) => { haptic(); if (n === tabs.length) setMore(true); else go(tabs[n].route); }} />
       </div>
-      <GlassSheet open={more} onClose={() => setMore(false)} aria-label="More" detents={["medium", "large"]}
+      <GlassSheet open={more} onClose={() => setMore(false)} aria-label="More"
         container={typeof document !== "undefined" ? document.querySelector<HTMLElement>(".ds") : null}>
         <div className="more-sheet">
           <div className="more-user">
+            <button className="btn icon ghost more-close" onClick={() => setMore(false)} aria-label="Close"><X /></button>
             <span className="ds-avatar">{(session?.name ?? "G").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</span>
             <div><b>{session?.name ?? "Guest"}</b><span>{session?.email ?? "Not signed in"}</span></div>
           </div>
@@ -65,6 +66,9 @@ export function MobileNav({ route }: { route: Route }) {
             {session?.uid && role !== "emergency" && <a href={href("ops-access")} onClick={() => close()}><Siren /> Emergency organisation</a>}
             {session?.admin && <a href={href("admin")} onClick={() => close()}><ShieldCheck /> Admin</a>}
             <a href={href("about")} onClick={() => close()}><Info /> About</a>
+            {typeof navigator !== "undefined" && "share" in navigator && (
+              <a href="/" onClick={(e) => { e.preventDefault(); navigator.share({ title: "Flarelet", text: "Wildfire intelligence from 25 years of NASA satellite data", url: "https://flarelet.vercel.app/" }).catch(() => {}); }}><Share2 /> Share Flarelet</a>
+            )}
           </nav>
           <div className="more-row">
             <LangSelect />
