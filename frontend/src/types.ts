@@ -130,6 +130,8 @@ export interface ForecastResponse {
   issued: string;
   tile_deg: number;
   tiles_in_aoi: number;
+  /** Trained with monthly precipitation and temperature anomalies (NOAA PSL). */
+  weather?: boolean;
   horizons: ForecastHorizon[];
   tiles: [lon: number, lat: number, ...pAbove: number[]][];
   skill: Record<string, { skill_vs_climatology: number; brier_skill: number }>;

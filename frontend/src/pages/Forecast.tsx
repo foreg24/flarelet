@@ -121,9 +121,11 @@ export default function Forecast() {
               </div>
             </div>
             <p className="faint" style={{ fontSize: 12, marginTop: 14, lineHeight: 1.6 }}>
-              Inputs per {d.tile_deg}° cell: last three months, same month last year, harmonized climatology, season and ENSO (NOAA ONI). Trained on 2002–2021,
-              scored on 2022 onward; data through {d.issued}. Limitations: it predicts how much burning, not where a fire starts; skill drops with lead time;
-              no weather forecast is used yet. Risk dots are probabilities, not detected fires.
+              {d.weather
+                ? <>Inputs per {d.tile_deg}° cell: last three months, same month last year, harmonized climatology, season, ENSO (NOAA ONI) and observed weather: rainfall anomaly over the last 1, 3 and 6 months, temperature anomaly and how dry the target month usually is (NOAA PSL PREC/L and GHCN-CAMS).</>
+                : <>Inputs per {d.tile_deg}° cell: last three months, same month last year, harmonized climatology, season and ENSO (NOAA ONI).</>}{" "}
+              Trained on 2002–2021, scored on 2022 onward; data through {d.issued}. Limitations: it predicts how much burning, not where a fire starts; skill drops with lead time;
+              {d.weather ? " it uses observed weather, not a weather forecast." : " no weather data is used yet."} Risk dots are probabilities, not detected fires.
             </p>
           </section>
         </div>

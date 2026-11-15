@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ArrowRight, BellRing, Box, CalendarDays, ChevronRight, Compass, Flame, Globe2, Layers, Moon, Radar, Satellite, Siren, Sun, TrendingUp,
 } from "lucide-react";
@@ -18,12 +18,8 @@ export default function Home() {
   const hs = useHotspots(status ? WORLD : null, addDaysIso(coverage.last, -2), coverage.last, 12000);
   const [viewKit, setViewKit] = useState(false);
 
-  useEffect(() => {
-    if (!authReady || !session?.uid) return;
-    const to = session.role === "emergency" ? "/ops" : "/overview";
-    window.history.replaceState(null, "", to);
-    go(session.role === "emergency" ? "ops" : "overview");
-  }, [authReady, session?.uid, session?.role]);
+  const signedIn = authReady && !!session?.uid;
+  const panel = session?.role === "emergency" ? "ops" : "overview";
 
   const guest = () => { if (!session) setSession({ role: "guest" as Role, name: "Guest" }); go("overview"); };
   const years = status?.datasets.real.first ? Number(coverage.last.slice(0, 4)) - Number(status.datasets.real.first.slice(0, 4)) : 25;
@@ -42,8 +38,9 @@ export default function Home() {
         </nav>
         <LangSelect compact />
         <button className="btn icon ghost" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label="Toggle theme">{theme === "dark" ? <Sun /> : <Moon />}</button>
-        <a className="btn sm ghost hide-mobile" href={href("signin")}>Sign in</a>
-        <a className="btn sm primary" href={href("signup")}>Get started <ChevronRight /></a>
+        {signedIn ? <a className="btn sm primary" href={href(panel)}>Go to dashboard <ChevronRight /></a> : <>
+          <a className="btn sm ghost hide-mobile" href={href("signin")}>Sign in</a>
+          <a className="btn sm primary" href={href("signup")}>Get started <ChevronRight /></a></>}
       </header>
 
       <section className="hm-hero">
@@ -56,7 +53,8 @@ export default function Home() {
           </p>
           <div className="row" style={{ gap: 10, marginTop: 28 }}>
             <button className="btn primary lg" onClick={guest}><Compass /> Explore the map</button>
-            <a className="btn lg" href={href("signup")}>Create a free account <ArrowRight /></a>
+            {signedIn ? <a className="btn lg" href={href(panel)}>Go to dashboard <ArrowRight /></a>
+              : <a className="btn lg" href={href("signup")}>Create a free account <ArrowRight /></a>}
             <InstallApp className="btn lg ghost" />
           </div>
           <div className="hm-stats">
@@ -80,7 +78,7 @@ export default function Home() {
             <span className="ico"><Compass /></span>
             <span><b>Guest exploration</b><small>Global fire activity, trends and the forecast. No account needed.</small></span><ChevronRight />
           </button>
-          <a className="card hover hm-choice" href={href("signup")}>
+          <a className="card hover hm-choice" href={href(signedIn ? "kit" : "signup")}>
             <span className="ico"><Layers /></span>
             <span><b>Personal monitoring</b><small>Save your area, pair a Flarelet Kit and get alerts.</small></span><ChevronRight />
           </a>

@@ -366,6 +366,13 @@ const exact: Record<string, string> = {
   "Delete this code?": "¿Eliminar este código?", "Delete": "Eliminar", "No errors reported": "No hay errores reportados",
   "Uncaught errors from people's browsers (max. 5 per visit). Page views are in Vercel → Analytics.": "Errores no controlados en los navegadores de las personas (máx. 5 por visita). Las visitas están en Vercel → Analytics.",
   "Delete report": "Eliminar reporte",
+  "° cell: last three months, same month last year, harmonized climatology, season, ENSO (NOAA ONI) and observed weather: rainfall anomaly over the last 1, 3 and 6 months, temperature anomaly and how dry the target month usually is (NOAA PSL PREC/L and GHCN-CAMS).":
+    "°: últimos tres meses, el mismo mes del año anterior, climatología armonizada, temporada, ENSO (NOAA ONI) y clima observado: anomalía de lluvia de los últimos 1, 3 y 6 meses, anomalía de temperatura y qué tan seco suele ser el mes pronosticado (NOAA PSL PREC/L y GHCN-CAMS).",
+  "° cell: last three months, same month last year, harmonized climatology, season and ENSO (NOAA ONI).": "°: últimos tres meses, el mismo mes del año anterior, climatología armonizada, temporada y ENSO (NOAA ONI).",
+  "Trained on 2002–2021, scored on 2022 onward; data through": "Entrenado con 2002–2021, evaluado desde 2022; datos hasta",
+  ". Limitations: it predicts how much burning, not where a fire starts; skill drops with lead time;": ". Limitaciones: predice cuánta quema habrá, no dónde empieza un incendio; la precisión baja con la antelación;",
+  "it uses observed weather, not a weather forecast.": "usa el clima observado, no un pronóstico del tiempo.", "no weather data is used yet.": "aún no usa datos de clima.",
+  "Risk dots are probabilities, not detected fires.": "Los puntos de riesgo son probabilidades, no incendios detectados.",
   "Unknown": "Desconocido", "Nov – Jan": "nov – ene",
 };
 
