@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Accessibility, Bell, Database, KeyRound, Map as MapIcon, Palette, Siren, User } from "lucide-react";
 import { deleteAccount, resendVerification, resetPassword, updateName } from "../account";
 import { useConfirm, useToaster } from "../components/Feedback";
+import { InstallApp } from "../components/InstallApp";
 import { LangSelect } from "../components/LangSelect";
 import { authMessage } from "../firebase";
 import { Shell } from "../layout/Shell";
@@ -68,6 +69,7 @@ export default function Settings() {
     appearance: (
       <>
         <Row title="Language" hint="Interface language for this device and your account."><LangSelect /></Row>
+        <Row title="App" hint="Install Flarelet on your phone or computer: it opens full screen with its own icon."><InstallApp /></Row>
         <Row title="Theme"><Seg value={prefs.themeMode} options={[["dark", "Dark"], ["light", "Light"], ["system", "System"]]} onChange={set("themeMode")} /></Row>
       </>
     ),

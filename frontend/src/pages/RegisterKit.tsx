@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from "react";
-import { ArrowRight, Camera, CheckCircle2, Crosshair, FlaskConical, Layers, QrCode, Siren, Users } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { ArrowRight, Camera, CheckCircle2, Crosshair, FlaskConical, Layers, Power, QrCode, Siren, Users } from "lucide-react";
+import { KIT_CODE_RE, kitCodeExists } from "../account";
 import { QrScanner } from "../components/QrScanner";
 import { authMessage } from "../firebase";
 import { Shell } from "../layout/Shell";
-import { DEMO_KIT, KIT_CODE, go, href, useApp, type Kit } from "../state";
+import { DEMO_KIT, go, href, useApp, type Kit } from "../state";
 
 type UseCase = Kit["useCase"];
 const USE_CASES: { id: UseCase; label: string; text: string; icon: typeof Users }[] = [
@@ -13,7 +14,7 @@ const USE_CASES: { id: UseCase; label: string; text: string; icon: typeof Users 
 ];
 
 /** A kit's QR holds its code, alone or inside a link (…?kit=FLK-2026-0042). */
-const codeFrom = (text: string) => text.toUpperCase().match(/FLK-(\d{4}-\d{4}|DEMO-\d{4})/)?.[0] ?? null;
+const codeFrom = (text: string) => text.toUpperCase().match(/FLK-([2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}|DEMO-\d{4})/)?.[0] ?? null;
 
 export default function RegisterKit() {
   const { setKit, session, authReady, myLocation, locate } = useApp();
@@ -28,13 +29,23 @@ export default function RegisterKit() {
   const [alerts, setAlerts] = useState({ fire: true, high: true, system: true });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [poweredOn, setPoweredOn] = useState(false);
+  const [known, setKnown] = useState<boolean | null>(null);   // code found in the registry of issued kits
 
   const admin = !!session?.admin;
   const demoCode = /^FLK-DEMO-/.test(code);
-  const valid = KIT_CODE.test(code) || (demoCode && admin);
+  const wellFormed = KIT_CODE_RE.test(code);
+  useEffect(() => {
+    setKnown(null);
+    if (!wellFormed) return;
+    let live = true;
+    kitCodeExists(code).then((ok) => live && setKnown(ok)).catch(() => live && setKnown(false));
+    return () => { live = false; };
+  }, [code, wellFormed]);
+  const valid = (wellFormed && known === true) || (demoCode && admin);
   const latN = Number(lat), lonN = Number(lon);
   const placed = lat !== "" && lon !== "" && Math.abs(latN) <= 90 && Math.abs(lonN) <= 180;
-  const ready = valid && nickname.trim() && placed;
+  const ready = valid && poweredOn && nickname.trim() && placed;
 
   const onScan = (text: string) => {
     setCamera(false);
@@ -80,28 +91,38 @@ export default function RegisterKit() {
   return (
     <Shell route="kit-register" title="Pair a kit">
       <div className="steps">
-        <div className={valid ? "done" : "on"}><i>{valid ? <CheckCircle2 /> : 1}</i><b>Scan the QR code</b><span>Or type the kit's code</span></div>
-        <div className={valid && placed ? "done" : valid ? "on" : ""}><i>{valid && placed ? <CheckCircle2 /> : 2}</i><b>Place it</b><span>Where the kit is installed</span></div>
-        <div className={ready ? "on" : ""}><i>3</i><b>Name and alerts</b><span>How you want to be notified</span></div>
+        <div className={poweredOn ? "done" : "on"}><i>{poweredOn ? <CheckCircle2 /> : 1}</i><b>Turn the kit on</b><span>Pairing mode: blue light blinking</span></div>
+        <div className={valid ? "done" : poweredOn ? "on" : ""}><i>{valid ? <CheckCircle2 /> : 2}</i><b>Scan the QR code</b><span>Or type the kit's code</span></div>
+        <div className={valid && placed ? "done" : valid ? "on" : ""}><i>{valid && placed ? <CheckCircle2 /> : 3}</i><b>Place it</b><span>Where the kit is installed</span></div>
+        <div className={ready ? "on" : ""}><i>4</i><b>Name and alerts</b><span>How you want to be notified</span></div>
       </div>
 
       <form className="g12" onSubmit={submit}>
         <section className="card c5">
-          <div className="card-h"><QrCode size={16} className="faint" /><h3>Kit code</h3></div>
+          <div className="power-step">
+            <span className="ico"><Power /></span>
+            <div style={{ flex: 1 }}>
+              <b>Turn the kit on</b>
+              <p className="muted">Hold the button on the kit for 3 seconds until the light blinks blue. The kit stays in pairing mode for 5 minutes.</p>
+              <label className="check" style={{ marginTop: 8 }}><input type="checkbox" checked={poweredOn} onChange={(e) => setPoweredOn(e.target.checked)} /> The light is blinking blue</label>
+            </div>
+          </div>
+          <div className="card-h" style={{ marginTop: 16 }}><QrCode size={16} className="faint" /><h3>Kit code</h3></div>
           {camera ? <QrScanner onCode={onScan} onClose={() => setCamera(false)} /> : (
             <div className="qr-idle">
               {valid ? <><CheckCircle2 size={40} color="var(--success)" /><b className="mono" style={{ fontSize: 18 }}>{code}</b>
-                <span className="faint">{demoCode ? "Demonstration kit (admin)" : "Flarelet Kit · code format verified"}</span></>
+                <span className="faint">{demoCode ? "Demonstration kit (admin)" : "Flarelet Kit · code verified"}</span></>
                 : <><QrCode size={56} className="faint" /><span className="muted">Scan the QR code on the side of the kit.</span></>}
               <button type="button" className={`btn ${valid ? "" : "primary"} lg`} onClick={() => { setScanMsg(null); setCamera(true); }}><Camera /> {valid ? "Scan again" : "Open camera"}</button>
             </div>
           )}
           {scanMsg && <p role="alert" style={{ color: "var(--danger)", fontSize: 13, marginTop: 8 }}>{scanMsg}</p>}
           <label className="field" style={{ marginTop: 14 }}>Or type the code
-            <input className="input mono" placeholder="FLK-2026-0042" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().trim())} aria-label="Kit code" />
+            <input className="input mono" placeholder="FLK-7KQ2-M9XD-4HPA" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().trim())} aria-label="Kit code" />
           </label>
           {code && !valid && <p className="faint" style={{ fontSize: 12.5, marginTop: 6 }}>
-            {demoCode ? "Demo kits are reserved for the Flarelet team." : "The code looks like FLK-2026-0042 (printed under the QR)."}</p>}
+            {demoCode ? "Demo kits are reserved for the Flarelet team." : !wellFormed ? "The code has 12 letters and numbers, e.g. FLK-7KQ2-M9XD-4HPA (printed under the QR)."
+              : known === null ? "Checking the code…" : "This code doesn't belong to an issued Flarelet kit. Check it and try again."}</p>}
           {admin && (
             <div className="ds-banner" style={{ marginTop: 16 }}>
               <FlaskConical size={16} color="var(--ember)" />

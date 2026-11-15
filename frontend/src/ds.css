@@ -604,3 +604,31 @@
 .qr-close { position: absolute; top: 10px; right: 10px; }
 @media (max-width: 900px) { .steps span { display: none; } .choice { grid-template-columns: minmax(0, 1fr); } }
 .ld .hm-hero ~ * , .ld-flow { } .ld:has(.hm-hero) .ld-flow { opacity: 0.4; }
+.install-steps { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; }
+.install-steps li { display: flex; gap: 10px; align-items: flex-start; }
+.install-steps svg { width: 18px; height: 18px; color: var(--ember); flex-shrink: 0; margin-top: 1px; }
+@media (display-mode: standalone) { .ld-nav { padding-top: env(safe-area-inset-top); height: calc(68px + env(safe-area-inset-top)); } }
+.power-step { display: flex; gap: 14px; padding: 14px; border-radius: var(--r); border: 1px solid var(--card-line); background: rgba(255, 106, 26, 0.04); }
+.power-step b { font-size: 14px; }
+.power-step p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; }
+.steps:has(> div:nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.steps:has(> div:nth-child(4))::before { left: 12%; right: 12%; }
+
+/* ---------- admin ---------- */
+.admin-stat { display: flex; align-items: center; gap: 14px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.admin-stat b { display: block; font-size: 26px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+.admin-stat small { color: var(--text-2); font-size: 13px; }
+.admin-stat.on { border-color: var(--ember-line); background: linear-gradient(180deg, rgba(255, 106, 26, 0.12), rgba(255, 106, 26, 0.03)); }
+.code-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.code-card { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: var(--r); border: 1px solid var(--card-line); }
+.code-card b { display: block; font-size: 13px; overflow-wrap: anywhere; }
+.code-card .faint { display: block; font-size: 11.5px; margin: 2px 0 6px; }
+@media print {
+  body * { visibility: hidden !important; }
+  .print-labels, .print-labels * { visibility: visible !important; }
+  .print-labels { position: absolute; left: 0; top: 0; width: 100%; grid-template-columns: repeat(3, 1fr) !important; }
+  .print-labels .code-card { border: 1px dashed #999 !important; color: #000 !important; break-inside: avoid; }
+  .print-labels .pill, .print-labels .no-print { display: none !important; }
+  html { filter: none !important; }
+}
+.admin-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; } @media (max-width: 1100px) { .admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

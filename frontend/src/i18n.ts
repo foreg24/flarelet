@@ -11,6 +11,7 @@ export const LANGS: { id: Lang; label: string }[] = [
   { id: "es", label: "Español" },
 ];
 
+export const LANG_EVENT = "flarelet:lang";
 const ATTRS = ["placeholder", "aria-label", "title"] as const;
 const original = new WeakMap<Node, string>();          // text node -> English source
 const originalAttr = new WeakMap<Element, Record<string, string>>();
@@ -70,6 +71,7 @@ export async function setLanguage(next: Lang) {
   lang = next;
   document.documentElement.lang = next;
   if (next !== "en" && !dict) dict = (await import("./i18n-es")).default;
+  window.dispatchEvent(new Event(LANG_EVENT));
   observer?.disconnect();
   walk(document.body);
   if (next === "en") { observer = null; return; }

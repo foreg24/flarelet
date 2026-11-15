@@ -83,3 +83,61 @@ export const deleteKit = (code: string) => deleteDoc(doc(db, "kits", code));
 export async function saveKit(uid: string, kit: Kit): Promise<void> {
   await setDoc(doc(db, "kits", kit.id), { ...kit, ownerUid: uid, updated: serverTimestamp() });
 }
+
+// ---------- kit codes (manufacturing registry, admins only) ----------
+//   kitcodes/{code}  a code printed on a real kit; pairing only accepts codes that exist here.
+const CODE_CHARS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";   // no 0/O, 1/I/L
+export const KIT_CODE_RE = /^FLK-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/;
+
+export function newKitCode(): string {
+  const r = crypto.getRandomValues(new Uint32Array(12));
+  const s = Array.from(r, (n) => CODE_CHARS[n % CODE_CHARS.length]).join("");
+  return `FLK-${s.slice(0, 4)}-${s.slice(4, 8)}-${s.slice(8)}`;
+}
+
+export interface KitCode { code: string; created: string; batch: string }
+
+export async function createKitCodes(n: number, batch: string): Promise<KitCode[]> {
+  const created = new Date().toISOString().slice(0, 10);
+  const codes = Array.from({ length: n }, () => ({ code: newKitCode(), created, batch }));
+  await Promise.all(codes.map((c) => setDoc(doc(db, "kitcodes", c.code), { ...c, createdBy: auth.currentUser?.uid ?? null })));
+  return codes;
+}
+
+export async function listKitCodes(): Promise<KitCode[]> {
+  const snap = await getDocs(collection(db, "kitcodes"));
+  return snap.docs.map((d) => d.data() as KitCode).sort((a, b) => b.created.localeCompare(a.created));
+}
+
+export const deleteKitCode = (code: string) => deleteDoc(doc(db, "kitcodes", code));
+
+/** True when the code was issued for a real kit (exists in the registry). */
+export async function kitCodeExists(code: string): Promise<boolean> {
+  return (await getDoc(doc(db, "kitcodes", code))).exists();
+}
+
+// ---------- admin listings ----------
+export interface UserRow { uid: string; name: string; email: string; role: AccountRole; created?: string }
+export async function listUsers(): Promise<UserRow[]> {
+  const snap = await getDocs(collection(db, "users"));
+  return snap.docs.map((d) => {
+    const v = d.data() as Record<string, unknown>;
+    const c = v.created as { toDate?: () => Date } | undefined;
+    return { uid: d.id, name: String(v.name ?? ""), email: String(v.email ?? ""), role: (v.role as AccountRole) ?? "kit", created: c?.toDate?.().toISOString().slice(0, 10) };
+  });
+}
+export async function listAllKits(): Promise<(Kit & { ownerUid: string })[]> {
+  const snap = await getDocs(collection(db, "kits"));
+  return snap.docs.map((d) => d.data() as Kit & { ownerUid: string });
+}
+
+export interface ErrorRow { id: string; message: string; path: string; ua: string; at?: string }
+export async function listErrors(): Promise<ErrorRow[]> {
+  const snap = await getDocs(collection(db, "errors"));
+  return snap.docs.map((d) => {
+    const v = d.data() as Record<string, unknown>;
+    const at = (v.at as { toDate?: () => Date } | undefined)?.toDate?.().toISOString();
+    return { id: d.id, message: String(v.message ?? ""), path: String(v.path ?? ""), ua: String(v.ua ?? ""), at };
+  }).sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
+}
+export const deleteError = (id: string) => deleteDoc(doc(db, "errors", id));

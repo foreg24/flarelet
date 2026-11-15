@@ -3,6 +3,7 @@ import {
   ArrowRight, BellRing, Box, CalendarDays, ChevronRight, Compass, Flame, Globe2, Layers, Moon, Radar, Satellite, Siren, Sun, TrendingUp,
 } from "lucide-react";
 import { FireFlow } from "../components/FireFlow";
+import { InstallApp } from "../components/InstallApp";
 import { KitModal } from "../components/KitModal";
 import { LangSelect } from "../components/LangSelect";
 import { MapView } from "../components/MapView";
@@ -56,6 +57,7 @@ export default function Home() {
           <div className="row" style={{ gap: 10, marginTop: 28 }}>
             <button className="btn primary lg" onClick={guest}><Compass /> Explore the map</button>
             <a className="btn lg" href={href("signup")}>Create a free account <ArrowRight /></a>
+            <InstallApp className="btn lg ghost" />
           </div>
           <div className="hm-stats">
             <div><b>{rows ? `${(rows / 1e6).toFixed(0)}M` : "—"}</b><span>fire detections</span></div>

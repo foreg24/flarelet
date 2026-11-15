@@ -20,12 +20,26 @@ service cloud.firestore {
     // Kits: the document ID is the kit code; only its owner (or an admin) sees it.
     match /kits/{code} {
       allow read: if signedIn() && (resource == null || resource.data.ownerUid == request.auth.uid || isAdmin());
-      // Demo kits (FLK-DEMO-…) are reserved for admins.
+      // A kit can be paired only with a code issued in kitcodes; demo kits (FLK-DEMO-…) are reserved for admins.
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid
-        && (!code.matches("FLK-DEMO-.*") || isAdmin());
+        && (code.matches("FLK-DEMO-.*") ? isAdmin() : exists(/databases/$(database)/documents/kitcodes/$(code)));
       allow update: if signedIn() && resource.data.ownerUid == request.auth.uid
         && request.resource.data.ownerUid == request.auth.uid;
       allow delete: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+    }
+
+    // Kit codes printed on manufactured kits. Anyone signed in can check one code; only admins issue or list them.
+    match /kitcodes/{code} {
+      allow get: if signedIn();
+      allow list, create, update, delete: if isAdmin();
+    }
+
+    // Error reports from the app: anyone may add a small report; only admins read them.
+    match /errors/{id} {
+      allow create: if request.resource.data.keys().hasOnly(["message", "stack", "path", "ua", "uid", "at"])
+        && request.resource.data.message is string && request.resource.data.message.size() <= 200
+        && request.resource.data.stack is string && request.resource.data.stack.size() <= 1500;
+      allow read, delete: if isAdmin();
     }
 
     // Emergency organisations: document ID = the UID of the account that registered it.
