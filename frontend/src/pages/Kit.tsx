@@ -14,6 +14,7 @@ import type { Hotspots } from "../types";
 import { nf } from "./common";
 
 const RADIUS_KM = 25;
+const DEMO_RADIUS_KM = 1;   // the demo kit is a single field sensor: it only reports what is within 1 km
 
 function kmBetween(lat1: number, lon1: number, lat2: number, lon2: number) {
   const r = Math.PI / 180;
@@ -21,14 +22,14 @@ function kmBetween(lat1: number, lon1: number, lat2: number, lon2: number) {
   return 12742 * Math.asin(Math.sqrt(a));
 }
 
-function dailyCounts(h: Hotspots | null, k: Kit, end: string, days: number) {
+function dailyCounts(h: Hotspots | null, k: Kit, end: string, days: number, radius: number) {
   const dates = Array.from({ length: days }, (_, i) => addDaysIso(end, i - days + 1));
   const n = new Map(dates.map((d) => [d, 0]));
-  for (const [lon, lat, date] of h?.points ?? []) if (n.has(date) && kmBetween(k.lat, k.lon, lat, lon) <= RADIUS_KM) n.set(date, n.get(date)! + 1);
+  for (const [lon, lat, date] of h?.points ?? []) if (n.has(date) && kmBetween(k.lat, k.lon, lat, lon) <= radius) n.set(date, n.get(date)! + 1);
   return { dates, counts: dates.map((d) => n.get(d)!) };
 }
 
-/** Simulated readings for the demonstration kit only: a smooth daily cycle for a warm valley (Campoalegre, Huila). */
+/** Simulated readings for the demonstration kit only: a smooth daily cycle for a warm valley (Aipe, Huila). */
 function demoReadings(k: Kit) {
   if (!k.demo) return null;
   const now = new Date(), h = now.getUTCHours() - 5 + now.getMinutes() / 60;   // Colombia time
@@ -84,10 +85,13 @@ function Onboarding({ onView, onDemo }: { onView: () => void; onDemo: () => void
 }
 
 export default function KitPage() {
-  const { kit, session, authReady, coverage, theme, setKit } = useApp();
+  const { kit: storedKit, session, authReady, coverage, theme, setKit } = useApp();
+  // The demo kit always shows the current demo placement, whatever was saved when it was linked.
+  const kit = useMemo(() => (storedKit?.demo ? { ...storedKit, nickname: DEMO_KIT.nickname, lat: DEMO_KIT.lat, lon: DEMO_KIT.lon, areaName: DEMO_KIT.areaName } : storedKit), [storedKit]);
+  const RADIUS = kit?.demo ? DEMO_RADIUS_KM : RADIUS_KM;
   useEffect(() => { if (authReady && session?.role === "emergency") go("ops"); }, [authReady, session]);
-  const box = useMemo(() => (kit ? boxAround(kit.lon, kit.lat, RADIUS_KM + 5) : null), [kit]);
-  const kitAoi = useMemo(() => (kit ? aoiFromBBox(`kit-${kit.id}`, kit.nickname, "preset", boxAround(kit.lon, kit.lat, RADIUS_KM * 1.6)) : null), [kit]);
+  const box = useMemo(() => (kit ? boxAround(kit.lon, kit.lat, RADIUS + (kit.demo ? 2 : 5)) : null), [kit]);
+  const kitAoi = useMemo(() => (kit ? aoiFromBBox(`kit-${kit.id}`, kit.nickname, "preset", boxAround(kit.lon, kit.lat, RADIUS * (kit.demo ? 3 : 1.6))) : null), [kit]);
   const hs = useHotspots(box, addDaysIso(coverage.last, -29), coverage.last, 5000);
   const fc = useForecast(kit ? boxAround(kit.lon, kit.lat, 40) : null);
   const [span, setSpan] = useState(30);
@@ -95,7 +99,7 @@ export default function KitPage() {
   const [viewKit, setViewKit] = useState(false);
   const confirm = useConfirm();
 
-  const { dates, counts } = useMemo(() => (kit ? dailyCounts(hs.data, kit, coverage.last, 30) : { dates: [], counts: [] }), [hs.data, kit, coverage.last]);
+  const { dates, counts } = useMemo(() => (kit ? dailyCounts(hs.data, kit, coverage.last, 30, RADIUS) : { dates: [], counts: [] }), [hs.data, kit, coverage.last, RADIUS]);
   const useDemo = async () => {
     if (!session?.uid) return;
     if (kit) await setKit(null);
@@ -121,7 +125,7 @@ export default function KitPage() {
     <Shell route="kit" title="My Kit" actions={<><span className="btn mono" style={{ cursor: "default" }}><Cpu /> {kit.id}</span>{seg}</>}>
       <div className="g12">
         {session?.admin && !kit.demo && (
-          <div className="ds-banner c12"><FlaskConical size={16} color="var(--ember)" /><span>Admin: switch to the demonstration kit in Campoalegre, Huila.</span>
+          <div className="ds-banner c12"><FlaskConical size={16} color="var(--ember)" /><span>Admin: switch to the demonstration kit in Aipe, Huila.</span>
             <span className="spacer" /><button className="btn sm" onClick={useDemo}>Use demo kit</button></div>
         )}
         <section className="card c4 row" data-tour-target="kit-details" style={{ flexWrap: "nowrap", gap: 16, alignItems: "center" }}>
@@ -147,8 +151,8 @@ export default function KitPage() {
             <b>{risk === "alert" ? "Fire nearby" : risk === "watch" ? "Watch" : "Normal"}</b>
           </div>
           <p className="faint" style={{ marginTop: 6, fontSize: 12.5 }}>
-            {hs.loading ? "Checking detections…" : last24 > 0 ? `${last24} detection${last24 > 1 ? "s" : ""} within ${RADIUS_KM} km on ${coverage.last}`
-              : `${last7} detection${last7 === 1 ? "" : "s"} within ${RADIUS_KM} km, last 7 days`}
+            {hs.loading ? "Checking detections…" : last24 > 0 ? `${last24} detection${last24 > 1 ? "s" : ""} within ${RADIUS} km on ${coverage.last}`
+              : `${last7} detection${last7 === 1 ? "" : "s"} within ${RADIUS} km, last 7 days`}
             {p != null && ` · next month ${Math.round(p * 100)}% above normal`}
           </p>
         </section>
@@ -169,13 +173,13 @@ export default function KitPage() {
         </section>
 
         <section className="card c5">
-          <div className="card-h"><h3>Local activity</h3><span className="sub">last {span} days · detections within {RADIUS_KM} km</span></div>
+          <div className="card-h"><h3>Local activity</h3><span className="sub">last {span} days · detections within {RADIUS} km</span></div>
           <EChart option={activityOption(dates.slice(-span), counts.slice(-span), theme === "dark")} height={200} ariaLabel="Daily detections near the kit" />
         </section>
 
         <div className="c3">
-          <MapView aoi={kitAoi!} onAoiChange={() => {}} hotspots={hs.data} circle={{ lon: kit.lon, lat: kit.lat, km: RADIUS_KM }} tools="nav" clipToAoi={false}>
-            <span className="map-ov tl mcard mono">{RADIUS_KM} km radius</span>
+          <MapView aoi={kitAoi!} onAoiChange={() => {}} hotspots={hs.data} circle={{ lon: kit.lon, lat: kit.lat, km: RADIUS }} tools="nav" clipToAoi={false}>
+            <span className="map-ov tl mcard mono">{RADIUS} km radius</span>
           </MapView>
         </div>
 
@@ -185,7 +189,7 @@ export default function KitPage() {
             <div className="list">
               {history.map((x) => (
                 <div key={x.d}><span className="mono faint" style={{ fontSize: 12, width: 52 }}>{longDate(x.d).replace(/ \d{4}$/, "")}</span>
-                  <div className="t"><b>{x.n} detection{x.n > 1 ? "s" : ""} nearby</b><span>within {RADIUS_KM} km · NASA FIRMS</span></div></div>
+                  <div className="t"><b>{x.n} detection{x.n > 1 ? "s" : ""} nearby</b><span>within {RADIUS} km · NASA FIRMS</span></div></div>
               ))}
             </div>
           )}
@@ -194,7 +198,7 @@ export default function KitPage() {
         <section className="card c6">
           <div className="card-h"><h3>Alert preferences</h3>{saving && <span className="spinner" />}</div>
           <div className="stack" style={{ gap: 10 }}>
-            <label className="check"><input type="checkbox" checked={kit.alerts.fire} onChange={() => toggleAlert("fire")} /> Fire detected within {RADIUS_KM} km</label>
+            <label className="check"><input type="checkbox" checked={kit.alerts.fire} onChange={() => toggleAlert("fire")} /> Fire detected within {RADIUS} km</label>
             <label className="check"><input type="checkbox" checked={kit.alerts.high} onChange={() => toggleAlert("high")} /> High-risk forecast for the area</label>
             <label className="check"><input type="checkbox" checked={kit.alerts.system} onChange={() => toggleAlert("system")} /> Kit status (offline, low battery)</label>
           </div>

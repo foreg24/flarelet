@@ -126,7 +126,7 @@ export default function RegisterKit() {
           {admin && (
             <div className="ds-banner" style={{ marginTop: 16 }}>
               <FlaskConical size={16} color="var(--ember)" />
-              <span>Admin: link the demonstration kit installed in Campoalegre, Huila.</span><span className="spacer" />
+              <span>Admin: link the demonstration kit installed in Aipe, Huila.</span><span className="spacer" />
               <button type="button" className="btn sm" onClick={useDemo} disabled={busy}>Use demo kit</button>
             </div>
           )}
@@ -138,7 +138,7 @@ export default function RegisterKit() {
             <label className="field c4">Latitude<input className="input mono" inputMode="decimal" value={lat} onChange={(e) => setLat(e.target.value)} placeholder="2.6856" /></label>
             <label className="field c4">Longitude<input className="input mono" inputMode="decimal" value={lon} onChange={(e) => setLon(e.target.value)} placeholder="-75.3398" /></label>
             <div className="c4" style={{ alignSelf: "end" }}><button type="button" className="btn block" onClick={useHere}><Crosshair /> Use my location</button></div>
-            <label className="field c12">Place name (optional)<input className="input" value={areaName} onChange={(e) => setAreaName(e.target.value)} placeholder="e.g. Finca La Esperanza, Campoalegre" /></label>
+            <label className="field c12">Place name (optional)<input className="input" value={areaName} onChange={(e) => setAreaName(e.target.value)} placeholder="e.g. Finca La Esperanza, Aipe" /></label>
             <label className="field c12">Kit nickname<input className="input" value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder='e.g. "North pasture"' /></label>
           </div>
 
