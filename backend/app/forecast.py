@@ -12,8 +12,11 @@ monthly MODIS/VIIRS ratio on 2012-2019), with the ratio estimated per tile and
 shrunk toward the all-tiles ratio of that calendar month.
 
 The model is LightGBM over: recent activity (lags), last-3-month anomaly, the
-tile's climatology for the target month, seasonality, location and ENSO (ONI).
-It is evaluated on years it never saw, against the climatology forecast.
+tile's climatology for the target month, seasonality, location, ENSO (ONI) and observed
+weather (NOAA PSL rainfall and temperature anomalies over 1-6 months, and how dry the target
+month usually is). It is evaluated on years it never saw, against the climatology forecast.
+Weather leaves per-tile error about the same but helps the regional totals follow unusual
+months (anomaly correlation 0.50 -> 0.61 at 1 month, 0.09 -> 0.24 at 2 months; held-out 2022+).
 """
 from __future__ import annotations
 
