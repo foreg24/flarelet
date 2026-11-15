@@ -48,7 +48,7 @@ function I(key) { return IMG[key] ? IMG[key].img : null; }
 /* ================= SONIDO ================= */
 var AC = null, soundOn = true;
 /* ===== Puente con la web de Flarelet (iframe / postMessage / URL) ===== */
-var QS = new URLSearchParams(location.search), EMBED = QS.get('embed') === '1', REAL = null;
+var QS = new URLSearchParams(location.search), EMBED = QS.get('dev') !== '1'   /* on the public site the asset list is hidden; ?dev=1 shows it */, REAL = null;
 if (QS.get('riesgo')) REAL = { level: Math.max(0, Math.min(1, +QS.get('riesgo') || 0)), region: QS.get('region') || '' };
 function emit(type, data) { try { if (window.parent !== window) window.parent.postMessage({ source: 'rancho-guardian', type: type, data: data || {} }, '*'); } catch (e) { } }
 window.addEventListener('message', function (e) {
